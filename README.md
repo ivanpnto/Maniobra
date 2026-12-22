@@ -2,7 +2,7 @@
 
 Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
 
-**Estado:** el menú funciona. El primer modo, Imagen, está en desarrollo.
+**Estado:** el menú funciona. El primer modo, Imagen, está en desarrollo y ya permite cambiar el brillo.
 
 ## Cómo se maneja
 

@@ -1,0 +1,59 @@
+.imagen-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* Lejos del borde: allí la cámara pierde la mano. */
+.barra {
+  position: absolute;
+  left: 11vw;
+  bottom: 12vh;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem;
+  color: #fff;
+  background: #1c1c1fb3;
+  border-radius: 1.25rem;
+  user-select: none;
+}
+.barra output { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.barra-nombre { font-size: 1.125rem; }
+.barra-guia {
+  position: relative;
+  width: 5rem;
+  height: 44vh;
+  overflow: hidden;
+  border: 3px solid #ffffff59;
+  border-radius: 1rem;
+  background: linear-gradient(#f3efe6, #f3efe6) bottom / 100% calc(var(--posicion) * 100%) no-repeat
+    #00000080;
+  transition: border-color 0.15s;
+}
+/* Marca del centro: imagen original. */
+.barra-guia::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) 30% auto;
+  height: 2px;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+.barra-guia input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ns-resize;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+.barra.apuntada .barra-guia, .barra:hover .barra-guia { border-color: #fff; }
+.barra.agarrada .barra-guia { border-color: #fff; box-shadow: 0 0 0 4px #ffb14a; }
+.barra:has(input:focus-visible) .barra-guia { outline: 3px solid #fff; outline-offset: 3px; }
