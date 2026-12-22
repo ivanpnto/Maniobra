@@ -11,8 +11,8 @@ export class Barra {
   /** De 0 a 1 y sin redondear, para que un arrastre lento no avance a saltos. */
   private posicion = 0.5;
 
-  constructor(nombre: string) {
-    this.elemento.className = 'barra';
+  constructor(nombre: string, lado: 'izquierda' | 'derecha') {
+    this.elemento.className = `barra barra-${lado}`;
     const titulo = document.createElement('span');
     titulo.className = 'barra-nombre';
     titulo.textContent = nombre;

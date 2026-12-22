@@ -7,10 +7,11 @@
   transform: scaleX(-1);
 }
 
-/* Lejos del borde: allí la cámara pierde la mano. */
+/* Una por mano, y lejos del borde: allí la cámara pierde la mano. */
+.barra-izquierda { left: 11vw; }
+.barra-derecha { right: 11vw; }
 .barra {
   position: absolute;
-  left: 11vw;
   bottom: 12vh;
   display: grid;
   justify-items: center;

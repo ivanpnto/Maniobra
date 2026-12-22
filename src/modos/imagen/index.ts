@@ -1,33 +1,38 @@
 import type { Modo } from '../../base/modo';
 import { Barra } from './barra';
 import './estilos.css';
-import { Filtro } from './filtro';
+import { Filtro, type Ajustes } from './filtro';
 
 export function crear(): Modo {
   const lienzo = document.createElement('canvas');
   lienzo.className = 'imagen-lienzo';
-  const brillo = new Barra('Brillo');
+  const brillo = new Barra('Brillo', 'izquierda');
+  const saturacion = new Barra('Saturación', 'derecha');
   let filtro: Filtro | undefined;
   let video: HTMLVideoElement;
   let ultimaImagen = -1;
-  let ultimoBrillo = 0;
+  let dibujados: Ajustes = { brillo: 0, saturacion: 0 };
 
   return {
     iniciar(contexto) {
       video = contexto.video;
       filtro = new Filtro(lienzo);
-      contexto.contenedor.append(lienzo, brillo.elemento);
+      contexto.contenedor.append(lienzo, brillo.elemento, saturacion.elemento);
     },
     actualizar(manos) {
       brillo.actualizar(manos);
+      saturacion.actualizar(manos);
     },
     dibujar() {
+      const ajustes: Ajustes = { brillo: brillo.valor, saturacion: saturacion.valor };
       const nueva = video.currentTime !== ultimaImagen;
-      if (!filtro || (!nueva && brillo.valor === ultimoBrillo)) return;
+      const cambian =
+        ajustes.brillo !== dibujados.brillo || ajustes.saturacion !== dibujados.saturacion;
+      if (!filtro || (!nueva && !cambian)) return;
       if (nueva) filtro.cargar(video);
       ultimaImagen = video.currentTime;
-      ultimoBrillo = brillo.valor;
-      filtro.dibujar({ brillo: brillo.valor });
+      dibujados = ajustes;
+      filtro.dibujar(ajustes);
     },
     destruir() {
       filtro?.destruir();
