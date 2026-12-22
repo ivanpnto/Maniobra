@@ -1,6 +1,7 @@
 import type { Detector } from './base/detector';
 import { Diagnostico } from './base/diagnostico';
 import { COLORES, dibujarSombra, resaltarManos } from './base/dibujo';
+import { avisoGrafica } from './base/grafica';
 import { Interaccion } from './base/interaccion';
 import { Manos, type Mano } from './base/manos';
 import type { Modo } from './base/modo';
@@ -47,7 +48,7 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
 
   let abriendo = false;
   async function abrir(ficha: FichaModo): Promise<void> {
-    if (abriendo || abierto || !ficha.cargar) return;
+    if (abriendo || abierto) return;
     abriendo = true;
     try {
       const { crear } = await ficha.cargar();
@@ -64,6 +65,7 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
     }
   }
 
+  $('#aviso').textContent = avisoGrafica();
   $('#menu-hueco').replaceWith(crearMenu(CATALOGO, abrir));
   salir.addEventListener('click', () => cerrar());
   addEventListener('keydown', (e) => {

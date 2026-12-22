@@ -9,11 +9,10 @@ export function crearMenu(catalogo: FichaModo[], elegir: (ficha: FichaModo) => v
     boton.type = 'button';
     boton.className = 'tarjeta';
     boton.dataset.pellizco = '';
-    boton.disabled = !ficha.cargar;
     const nombre = document.createElement('strong');
     nombre.textContent = ficha.nombre;
     const texto = document.createElement('span');
-    texto.textContent = ficha.cargar ? ficha.descripcion : 'Próximamente';
+    texto.textContent = ficha.descripcion;
     boton.append(nombre, texto);
     boton.addEventListener('click', () => elegir(ficha));
     menu.append(boton);

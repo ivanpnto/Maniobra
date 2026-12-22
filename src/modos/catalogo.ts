@@ -4,10 +4,11 @@ export interface FichaModo {
   id: string;
   nombre: string;
   descripcion: string;
-  /** Sin `cargar`, el modo aparece bloqueado en el menú. */
-  cargar?: () => Promise<{ crear: () => Modo }>;
+  /** Se descarga al abrirlo, no al entrar en la web. */
+  cargar: () => Promise<{ crear: () => Modo }>;
 }
 
+/** El menú muestra lo que haya aquí: solo entran modos terminados. */
 export const CATALOGO: FichaModo[] = [
   {
     id: 'imagen',
@@ -21,6 +22,4 @@ export const CATALOGO: FichaModo[] = [
     descripcion: 'Lanza magia con las manos',
     cargar: () => import('./hechizos'),
   },
-  { id: 'malabares', nombre: 'Malabares', descripcion: 'Que no caiga la pelota' },
-  { id: 'mascota', nombre: 'Mascota', descripcion: 'Acaríciala y juega con ella' },
 ];

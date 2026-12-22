@@ -7,6 +7,23 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+/** Nombres con los que se presentan los navegadores que dibujan con el procesador. */
+const SIN_GRAFICA = /swiftshader|basic render|llvmpipe|softpipe|software/i;
+
+/** Texto para el usuario si los modos van a ir mal en este navegador; vacío si todo está bien. */
+export function avisoGrafica(): string {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) {
+    return 'Este navegador no puede usar WebGL 2 y los modos no se abrirán. Prueba con Edge o Chrome actualizados.';
+  }
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const nombre = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return SIN_GRAFICA.test(nombre)
+    ? 'Este navegador no está usando la tarjeta gráfica y todo irá lento. Activa la aceleración por hardware en sus ajustes o prueba con otro.'
+    : '';
+}
+
 /** Lo que comparten los modos que dibujan con WebGL: el vídeo como textura y los shaders. */
 export class Grafica {
   readonly gl: WebGL2RenderingContext;

@@ -1,26 +1,51 @@
 # Maniobra
 
-Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
+[![Pruebas](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-**Estado:** el menú funciona. El primer modo, Imagen, está terminado: permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos. El segundo, Hechizos, está en desarrollo: por ahora tiene escudo, llama, rayo y disparo, a falta de afinarlos.
+Hechizos y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
 
-## Cómo se maneja
+![Una mano invoca un escudo; la otra enciende una llama, dispara contra el escudo y las dos estiran un rayo](docs/demo.webp)
+
+<sub>La web real, con manos y habitación generadas por ordenador en lugar de una cámara.</sub>
+
+## Modos
+
+### Hechizos
+
+| Hechizo | Gesto |
+| --- | --- |
+| **Escudo** | Enseña la palma abierta y mantenla quieta un segundo. |
+| **Fuego** | Cierra el puño segundo y medio y ábrelo. Se apaga con otro puño, o si la palma deja de mirar a la cámara o hacia arriba. |
+| **Rayo** | Junta índice y pulgar en las dos manos y sepáralas. |
+| **Disparo** | Apunta de lado con el índice y el pulgar levantado, y baja el pulgar. Con dos dedos sale más grande y lento. Rebota en los bordes y en el escudo de la otra mano. |
+
+| Escudo y fuego | Disparo contra el escudo | Rayo |
+| --- | --- | --- |
+| ![Escudo azul en una mano y llama en la otra](docs/escudo-y-fuego.webp) | ![Un disparo verde rebota en el escudo](docs/disparo.webp) | ![Un rayo violeta une las dos manos](docs/rayo.webp) |
+
+### Imagen
+
+Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, pixelado o cámara térmica simulada. Al pellizcar en el aire con las dos manos y separarlas se abre un marco, y el filtro solo actúa dentro.
+
+| Menú | Marco con cómic | Marco con térmica |
+| --- | --- | --- |
+| ![Menú con las manos resaltadas](docs/menu.webp) | ![Filtro de cómic dentro del marco](docs/imagen-comic.webp) | ![Filtro térmico dentro del marco](docs/imagen-termica.webp) |
+
+## Manejo
 
 - **Elegir:** apunta con el índice y junta índice y pulgar.
 - **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
-- **Hechizos:**
-  - *Escudo:* enseña la palma abierta y mantenla quieta un segundo.
-  - *Fuego:* cierra el puño segundo y medio para cargarlo y ábrelo para que prenda. Se apaga con otro puño, o si la palma deja de mirar a la cámara o hacia arriba.
-  - *Rayo:* junta índice y pulgar en las dos manos y sepáralas.
-  - *Disparo:* apunta de lado con el índice y el pulgar levantado, y bájalo para disparar. Con dos dedos sale más grande y lento. Rebota en los bordes y en el escudo de la otra mano.
-- **Sin manos:** ratón, teclado y `Esc` hacen lo mismo.
+- **Sin manos:** los menús y botones también funcionan con ratón y teclado, y `Esc` cierra el modo.
 - **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
 
 ## Ponerlo en marcha
 
-Necesitas Git, [Node.js](https://nodejs.org) 22.12 o posterior y una cámara.
+Necesitas Git, [Node.js](https://nodejs.org) 22.12 o posterior, una cámara y un navegador con WebGL 2.
 
 ```sh
+git clone https://github.com/ivanpnto/Maniobra.git
+cd Maniobra
 npm install
 npm run dev
 ```
@@ -33,26 +58,51 @@ Abre la dirección que aparece en la terminal y acepta el aviso.
 | `npm test` | Ejecuta las pruebas |
 | `npm run build` | Comprueba los tipos y genera la web en `dist/` |
 
-## Cómo está hecho
+Está pensado para ordenador y probado en Windows con Edge, donde va a 60 imágenes por segundo con una GTX 1660 SUPER. En móvil no está probado. Si va a tirones, comprueba que el navegador tenga activada la aceleración por hardware: la web avisa cuando detecta que no la usa.
 
-- `src/base/` contiene lo común: cámara, detección, gestos, cursor y diagnóstico.
-- `src/menu/` dibuja el menú a partir de `src/modos/catalogo.ts`.
-- `src/modos/` tiene una carpeta por modo. Todos cumplen el contrato de `src/base/modo.ts`.
+## Cómo funciona
 
-Algunas decisiones:
+```mermaid
+flowchart LR
+  camara[Cámara] --> detector[MediaPipe<br>21 puntos por mano]
+  detector --> seguimiento[Seguimiento<br>qué mano es cuál]
+  seguimiento --> manos[Manos<br>cursor y pellizco]
+  manos --> menu[Menú y botones]
+  manos --> modo[Modo abierto]
+  camara --> modo
+  modo --> webgl[WebGL 2]
+```
 
-- **Los modos no se conocen entre sí.** Una prueba falla si uno importa código de otro, de la cámara o de MediaPipe.
-- **Solo `detector.ts` conoce MediaPipe.** Puede cambiarse o moverse a un worker sin tocar el resto.
-- **Cada mano tiene memoria.** MediaPipe puede confundir izquierda y derecha al moverlas rápido, así que `seguimiento.ts` empareja cada mano con su posición y velocidad anteriores.
-- **El pellizco usa dos umbrales y se mide en tamaños de palma.** Así no parpadea ni depende de la distancia a la cámara.
+| Carpeta | Contenido |
+| --- | --- |
+| `src/base/` | Lo común: cámara, detección, seguimiento, gestos, cursor y diagnóstico |
+| `src/menu/` | El menú, generado a partir de `src/modos/catalogo.ts` |
+| `src/modos/` | Una carpeta por modo; todos cumplen el contrato de `src/base/modo.ts` |
+| `tests/` | Pruebas de gestos, seguimiento, física y aislamiento entre modos |
+
+### Decisiones de diseño
+
+- **Los modos no se conocen entre sí.** Una prueba falla si uno importa código de otro, de la cámara o de MediaPipe. Así se puede añadir o quitar un modo sin tocar el resto.
+- **Solo `detector.ts` conoce MediaPipe.** Puede cambiarse o moverse a un *worker* sin que se entere nadie más.
+- **Cada mano tiene memoria.** El detector puede confundir izquierda y derecha al moverlas rápido, así que cada una se empareja con su posición y velocidad anteriores.
+- **Los gestos se miden en tamaños de palma.** Funcionan igual cerca o lejos de la cámara. El pellizco usa un umbral para cerrarse y otro para abrirse, y así no parpadea.
+- **Los hechizos distinguen la intención.** Piden tiempo antes de activarse, toleran fallos breves del detector y cada mano sostiene solo uno. Es algo más lento, a cambio de que no salten sin querer.
+- **La luz se calcula en la gráfica.** Cada hechizo es un *shader* que solo pinta su zona y se suma a la cámara oscurecida, sin librerías de gráficos.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
-El modelo de detección está en el repositorio y el motor se copia desde `node_modules`. Así todos los equipos usan las mismas versiones.
+### Añadir un modo
+
+1. Crea `src/modos/tu-modo/index.ts` y exporta `crear()`, que devuelve un `Modo` (`iniciar`, `actualizar`, `dibujar` y `destruir`).
+2. Añádelo a `src/modos/catalogo.ts`. El menú lo mostrará solo.
+
+Ideas para próximos modos: malabares con una pelota y una mascota virtual.
 
 ## Privacidad
 
-El vídeo se procesa en el equipo y no se envía a ningún sitio. MediaPipe envía a Google [métricas de rendimiento y uso](https://goo.gle/mediapipe-privacy), por lo que la web pide aceptarlo antes de cargarlo.
+El vídeo se procesa en tu equipo y no se envía a ningún sitio. MediaPipe sí envía a Google [métricas de rendimiento y uso](https://goo.gle/mediapipe-privacy), por lo que la web pide aceptarlo antes de cargarlo.
 
-## Componentes de terceros
+## Licencia
 
-[MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) y su modelo Hand Landmarker, de Google, con licencia Apache 2.0.
+El código de Maniobra tiene [licencia MIT](LICENSE).
+
+La detección usa [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) y su modelo Hand Landmarker, ambos de Google y con licencia Apache 2.0. El modelo está incluido en `public/modelos/`, junto a [su licencia](public/modelos/LICENSE).

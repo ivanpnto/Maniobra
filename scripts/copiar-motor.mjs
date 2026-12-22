@@ -9,3 +9,7 @@ await mkdir(destino, { recursive: true });
 for (const archivo of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
   await copyFile(new URL(archivo, origen), new URL(archivo, destino));
 }
+// Su licencia obliga a acompañarlo de una copia.
+for (const archivo of ['LICENSE', 'NOTICE']) {
+  await copyFile(new URL(`../${archivo}`, origen), new URL(archivo, destino));
+}

@@ -1,7 +1,14 @@
 {
   "name": "maniobra",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Hechizos y filtros de cámara que se manejan con las manos, en el navegador.",
+  "license": "MIT",
+  "author": "Iván (https://github.com/ivanpnto)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivanpnto/Maniobra.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

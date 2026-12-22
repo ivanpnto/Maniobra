@@ -64,7 +64,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   position: absolute;
   inset: auto 8vw 15vh;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1.5vw;
 }
 .tarjeta {
@@ -82,14 +82,13 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 }
 .tarjeta strong { font-size: clamp(1.1rem, 2vw, 1.9rem); }
 .tarjeta span { font-weight: 400; font-size: clamp(0.875rem, 1.1vw, 1.05rem); }
-.tarjeta:disabled { opacity: 1; color: #b5b5ba; background: #1c1c1f99; border-color: transparent; }
-.tarjeta.apuntado, .tarjeta:enabled:hover {
+.tarjeta.apuntado, .tarjeta:hover {
   transform: translateY(-0.6rem);
   background: #f3efe6f2;
   color: #161618;
   border-color: #fff;
 }
-[data-pantalla='modo'] #menu, [data-pantalla='modo'] #pista { display: none; }
+[data-pantalla='modo'] :is(#menu, #pista, #aviso) { display: none; }
 
 #pista {
   position: absolute;
@@ -98,6 +97,19 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   text-align: center;
   font-size: 1.125rem;
 }
+#aviso {
+  position: absolute;
+  top: 5vh;
+  right: 5vw;
+  max-width: 26rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  line-height: 1.45;
+  background: #1c1c1ff2;
+  border-left: 4px solid #ffb14a;
+  border-radius: 0.5rem;
+}
+#aviso:empty { display: none; }
 #modo { position: absolute; inset: 0; }
 [data-pantalla='menu'] #modo { display: none; }
 /* El botón de salir queda siempre por encima del modo. */
