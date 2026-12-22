@@ -2,8 +2,9 @@
 const CARGA = 500;
 /** Un fallo de detección más corto que esto no lo apaga. */
 const GRACIA = 200;
-const APARECER = 280;
-const DESAPARECER = 220;
+/** El escudo se despliega por partes: necesita tiempo para que se vean. */
+const APARECER = 850;
+const DESAPARECER = 320;
 
 /**
  * Un hechizo que se mantiene mientras dure su gesto. Pide quietud para empezar, así saludar

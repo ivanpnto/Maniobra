@@ -18,14 +18,22 @@ interface Escudo extends EscudoVisible {
 export class Escudos {
   private porMano = new Map<number, Escudo>();
 
-  actualizar(manos: readonly Mano[], aspecto: number, dt: number): readonly EscudoVisible[] {
+  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  actualizar(
+    manos: readonly Mano[],
+    aspecto: number,
+    dt: number,
+    ocupada: (id: number) => boolean = () => false,
+  ): readonly EscudoVisible[] {
     for (const mano of manos) {
       const palma = medirPalma(mano, aspecto);
+      const gesto = palma.abierta && !ocupada(mano.id);
       const radio = palma.tamano * RADIO;
       let e = this.porMano.get(mano.id);
       if (!e) {
-        if (!palma.abierta) continue;
-        e = { ...palma, radio, carga: 0, fuerza: 0, invocacion: new Invocacion() };
+        if (!gesto) continue;
+        const { x, y, angulo } = palma;
+        e = { x, y, angulo, radio, carga: 0, fuerza: 0, invocacion: new Invocacion() };
         this.porMano.set(mano.id, e);
       }
       const avance = 1 - Math.exp(-dt / RETRASO);
@@ -36,7 +44,7 @@ export class Escudos {
       e.y += dy;
       e.radio += (radio - e.radio) * avance;
       e.angulo += giroCorto(palma.angulo - e.angulo) * avance;
-      e.invocacion.actualizar(palma.abierta, velocidad < QUIETA, dt);
+      e.invocacion.actualizar(gesto, velocidad < QUIETA, dt);
     }
     for (const [id, e] of this.porMano) {
       // Si la mano desaparece, el escudo se apaga donde estaba.

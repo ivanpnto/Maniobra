@@ -2,12 +2,16 @@
 
 Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
 
-**Estado:** el menú funciona. El primer modo, Imagen, está terminado: permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos. El segundo, Hechizos, está en desarrollo: por ahora invoca un escudo al mostrar la palma.
+**Estado:** el menú funciona. El primer modo, Imagen, está terminado: permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos. El segundo, Hechizos, está en desarrollo: por ahora tiene escudo, llama y rayo, a falta de afinarlos.
 
 ## Cómo se maneja
 
 - **Elegir:** apunta con el índice y junta índice y pulgar.
 - **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
+- **Hechizos:**
+  - *Escudo:* enseña la palma abierta y mantenla quieta medio segundo.
+  - *Fuego:* cierra el puño para cargarlo y ábrelo para que prenda; otro puño lo apaga.
+  - *Rayo:* junta índice y pulgar en las dos manos y sepáralas.
 - **Sin manos:** ratón, teclado y `Esc` hacen lo mismo.
 - **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
 

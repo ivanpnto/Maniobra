@@ -11,7 +11,12 @@ export interface Palma {
   tamano: number;
   /** Hacia dónde apuntan los dedos, en radianes. */
   angulo: number;
+  /** Dedos estirados y palma hacia la cámara. */
   abierta: boolean;
+  /** Los cuatro dedos recogidos. */
+  puno: boolean;
+  /** Los cuatro dedos fuera del puño, aunque no estén del todo estirados. */
+  suelta: boolean;
 }
 
 export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
@@ -20,7 +25,10 @@ export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
   const d = (a: number, b: number) => Math.hypot(x(a) - x(b), y(a) - y(b));
   const tamano = Math.max(d(0, 9), d(5, 17));
 
-  const estirados = DEDOS.every(([punta, nudillo]) => d(punta, 0) > d(nudillo, 0) * 1.15);
+  // Lo lejos que está cada punta de la muñeca, comparada con su nudillo. En fotos reales
+  // sale entre 0,55 y 0,76 con el dedo recogido, y entre 1,05 y 1,40 con él estirado.
+  const dedos = DEDOS.map(([punta, nudillo]) => d(punta, 0) / d(nudillo, 0));
+  const estirados = dedos.every((e) => e > 1.15);
   // Giro de muñeca a índice y a meñique. Su signo distingue palma y dorso, y es opuesto en cada
   // mano; su tamaño dice cuánto mira la palma a la cámara (casi 0 si está de canto).
   const giro =
@@ -33,5 +41,7 @@ export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
     tamano,
     angulo: Math.atan2(y(9) - y(0), x(9) - x(0)),
     abierta: tamano > 0 && estirados && deFrente,
+    puno: tamano > 0 && dedos.every((e) => e < 0.9),
+    suelta: tamano > 0 && dedos.every((e) => e > 1),
   };
 }

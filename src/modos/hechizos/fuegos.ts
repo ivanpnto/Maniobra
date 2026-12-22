@@ -1,0 +1,64 @@
+import type { Mano } from '../../base/manos';
+import { Llama, type Gesto } from './llama';
+import type { FuegoVisible } from './luz';
+import { medirPalma, type Palma } from './palma';
+
+/** Milisegundos que tarda el fuego en alcanzar a la mano. */
+const RETRASO = 45;
+/** La llama se inclina según la velocidad, y tarda más en enderezarse que en moverse. */
+const RETRASO_VIENTO = 160;
+
+interface Fuego extends FuegoVisible {
+  llama: Llama;
+}
+
+/** Una llama por mano. */
+export class Fuegos {
+  private porMano = new Map<number, Fuego>();
+
+  /** Manos que no pueden invocar un escudo. */
+  ocupada(id: number): boolean {
+    return this.porMano.get(id)?.llama.activa ?? false;
+  }
+
+  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  actualizar(
+    manos: readonly Mano[],
+    aspecto: number,
+    dt: number,
+    ocupada: (id: number) => boolean = () => false,
+  ): readonly FuegoVisible[] {
+    for (const mano of manos) {
+      const palma = medirPalma(mano, aspecto);
+      let f = this.porMano.get(mano.id);
+      if (!f) {
+        if (!palma.puno || ocupada(mano.id)) continue;
+        f = {
+          x: palma.x, y: palma.y, radio: palma.tamano, viento: 0,
+          carga: 0, fuerza: 0, semilla: mano.id * 7.3, llama: new Llama(),
+        };
+        this.porMano.set(mano.id, f);
+      }
+      const avance = 1 - Math.exp(-dt / RETRASO);
+      const dx = (palma.x - f.x) * avance;
+      f.x += dx;
+      f.y += (palma.y - f.y) * avance;
+      f.radio += (palma.tamano - f.radio) * avance;
+      const velocidad = dt > 0 ? ((dx * aspecto) / f.radio / dt) * 1000 : 0;
+      const viento = Math.max(-1, Math.min(1, -velocidad * 0.16));
+      f.viento += (viento - f.viento) * (1 - Math.exp(-dt / RETRASO_VIENTO));
+      f.llama.actualizar(ocupada(mano.id) ? 'otro' : gestoDe(palma), dt);
+    }
+    for (const [id, f] of this.porMano) {
+      if (!manos.some((m) => m.id === id)) f.llama.actualizar('ausente', dt);
+      f.carga = f.llama.carga;
+      f.fuerza = f.llama.fuerza;
+      if (f.llama.terminada) this.porMano.delete(id);
+    }
+    return [...this.porMano.values()];
+  }
+}
+
+function gestoDe(palma: Palma): Gesto {
+  return palma.puno ? 'puno' : palma.suelta ? 'suelta' : 'otro';
+}
