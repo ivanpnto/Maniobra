@@ -2,11 +2,13 @@ import { expect, test } from 'vitest';
 import type { Punto } from '../src/base/detector';
 import type { Mano } from '../src/base/manos';
 import type { Lado } from '../src/base/seguimiento';
+import { Balas } from '../src/modos/hechizos/balas';
 import { Escudos } from '../src/modos/hechizos/escudos';
 import { Fuegos } from '../src/modos/hechizos/fuegos';
 import { Invocacion } from '../src/modos/hechizos/invocacion';
 import { Llama, type Gesto } from '../src/modos/hechizos/llama';
 import { medirPalma } from '../src/modos/hechizos/palma';
+import { medirPistola, Pistolas } from '../src/modos/hechizos/pistola';
 import { Rayos } from '../src/modos/hechizos/rayos';
 
 /** Mano con los dedos hacia arriba. `giro` 1 es la palma derecha de frente; -1, su dorso. */
@@ -179,4 +181,85 @@ test('dos puños cargan fuego, no un rayo', () => {
     ...mano(1, { dedos: 0, x: id * 0.3 }), id, pellizco: true,
   }));
   expect(saltar(r, punos, 1000)).toEqual([]);
+});
+
+/** Mano de lado que apunta a la derecha de la imagen. `pulgar`, su altura en palmas. */
+function pistola(pulgar: number, { dedos = 1 } = {}): Mano {
+  const puntos: Punto[] = Array.from({ length: 21 }, () => ({ x: 0.3, y: 0.5 }));
+  [5, 9, 13, 17].forEach((base, i) => {
+    const largo = i < dedos ? [0, 0.06, 0.1, 0.14] : [0, 0.05, 0.02, -0.03];
+    largo.forEach((x, j) => (puntos[base + j] = { x: 0.5 + x, y: 0.5 + i * 0.03 }));
+  });
+  puntos[4] = { x: 0.52, y: 0.5 - pulgar * 0.2 };
+  return { ...mano(1), puntos };
+}
+
+test('distingue la pistola de un dedo, la de dos, el puño y la palma', () => {
+  expect(medirPistola(pistola(0.65), 1)).toMatchObject({ doble: false, angulo: 0 });
+  expect(medirPistola(pistola(0.65, { dedos: 2 }), 1)?.doble).toBe(true);
+  expect(medirPistola(pistola(0.65, { dedos: 0 }), 1)).toBeUndefined();
+  expect(medirPistola(mano(1), 1)).toBeUndefined();
+});
+
+const apuntar = (p: Pistolas, m: Mano, ms: number) => {
+  let tiros = 0;
+  for (let t = 0; t < ms; t += 10) tiros += p.actualizar([m], 1, 10).filter((a) => a.dispara).length;
+  return tiros;
+};
+
+test('cada bajada del pulgar dispara una vez', () => {
+  const p = new Pistolas();
+  expect(apuntar(p, pistola(0.1), 1000)).toBe(0); // Señalar no es apuntar.
+  expect(p.ocupada(1)).toBe(false);
+  expect(apuntar(p, pistola(0.65), 1000)).toBe(0);
+  expect(apuntar(p, pistola(0.1), 1000)).toBe(1);
+  expect(apuntar(p, pistola(0.65), 200)).toBe(0);
+  expect(apuntar(p, pistola(0.1), 200)).toBe(1);
+  for (let t = 0; t < 300; t += 10) p.actualizar([], 1, 10);
+  expect(p.ocupada(1)).toBe(false);
+});
+
+const LIMITES = { izquierda: 0, derecha: 1, arriba: 0, abajo: 1 };
+const tiro = { x: 0.2, y: 0.5, angulo: 0, tamano: 0.2, doble: false };
+const escudo = (x: number) => ({
+  id: 7, x, y: 0.5, radio: 0.2, angulo: 0, carga: 0, fuerza: 1, golpe: 0, anguloGolpe: 0,
+});
+
+test('la bala rebota dentro de lo visible y acaba apagándose', () => {
+  const b = new Balas();
+  b.disparar({ ...tiro, angulo: 0.7 }, [], 2);
+  const lados = new Set<string>();
+  for (let t = 0; t < 1500; t += 16) {
+    b.actualizar([], LIMITES, 2, 16);
+    const punta = b.visibles(2).find((v) => v.cabeza)!.b;
+    expect(Math.min(punta.x, punta.y)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(punta.x, punta.y)).toBeLessThanOrEqual(1);
+    if (punta.x > 0.98) lados.add('x');
+    if (punta.y > 0.98) lados.add('y');
+  }
+  expect(lados.size).toBe(2);
+  for (let t = 0; t < 5000; t += 16) b.actualizar([], LIMITES, 2, 16);
+  expect(b.visibles(2)).toEqual([]);
+  expect(b.impactos).toEqual([]);
+});
+
+test.each([16, 100])('el escudo desvía la bala aunque pasen %i ms entre imágenes', (dt) => {
+  const b = new Balas();
+  const e = [escudo(0.7)];
+  b.disparar(tiro, e, 1);
+  const golpes = [];
+  for (let t = 0; t < 400; t += dt) golpes.push(...b.actualizar(e, LIMITES, 1, dt));
+  expect(golpes).toHaveLength(1);
+  expect(golpes[0]!.id).toBe(7);
+  expect(Math.abs(golpes[0]!.angulo)).toBeCloseTo(Math.PI);
+  expect(b.visibles(1).find((v) => v.cabeza)!.b.x).toBeLessThan(0.5);
+});
+
+test('un disparo desde dentro del escudo sale sin chocar', () => {
+  const b = new Balas();
+  const e = [escudo(0.25)];
+  b.disparar(tiro, e, 1);
+  let golpes = 0;
+  for (let t = 0; t < 300; t += 16) golpes += b.actualizar(e, LIMITES, 1, 16).length;
+  expect(golpes).toBe(0);
 });

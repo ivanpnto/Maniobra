@@ -65,7 +65,7 @@ export class Llama {
         else if (gesto === 'puno') this.estado = 'consumida';
         break;
       case 'consumida':
-        if (perdida || gesto === 'suelta') this.estado = 'reposo';
+        if (perdida || gesto === 'suelta' || this.aMedias > A_MEDIAS) this.estado = 'reposo';
         break;
     }
     if (this.estado !== 'reposo') this.enPuno = 0;

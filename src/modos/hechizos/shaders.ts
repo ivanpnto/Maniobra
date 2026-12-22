@@ -1,5 +1,5 @@
-/** Cuántas luces pueden iluminar la escena a la vez: una llama por mano y un rayo. */
-export const LUCES = 3;
+/** Cuántas luces pueden iluminar la escena a la vez: dos llamas o un rayo, y varias balas. */
+export const LUCES = 6;
 
 export const FONDO = `#version 300 es
 precision mediump float;
@@ -45,7 +45,8 @@ void main() {
   vec2 escala = vec2(aspecto, 1.0) / grosor;
   vec2 ab = (b - a) * escala;
   float largo = max(length(ab), 0.001);
-  vec2 eje = ab / largo;
+  // Con los dos puntos juntos no hay dirección, y sin ella no se vería nada.
+  vec2 eje = largo > 0.001 ? ab / largo : vec2(1.0, 0.0);
   p = vec2(float(gl_VertexID & 1) * (largo + 2.0 * borde) - borde,
     (float(gl_VertexID >> 1) * 2.0 - 1.0) * borde);
   vec2 lugar = a + (eje * p.x + vec2(-eje.y, eje.x) * p.y) / escala;
@@ -81,6 +82,8 @@ float ruido(vec2 q) {
 
 export const ESCUDO = `${COMUN}
 uniform float angulo;
+uniform float golpe;
+uniform float anguloGolpe;
 
 float cuadrado(vec2 q, float lado) {
   vec2 d = abs(q) - lado;
@@ -105,6 +108,9 @@ void main() {
     float escala = max(0.02, t + 0.16 * sin(t * 3.14159) * t);
     vec2 q = girar(angulo) * p / escala;
     float s = r / escala;
+    // Un golpe hace ondear el escudo, sobre todo por donde ha llegado.
+    float cerca = exp(-1.6 * distance(p, vec2(cos(anguloGolpe), sin(anguloGolpe))));
+    s += golpe * golpe * 0.13 * (0.25 + cerca) * sin(tiempo * 60.0 - r * 11.0);
     float dentro = smoothstep(1.02, 0.98, s);
     float lineas = neon(s - 1.0, 0.012) + neon(s - 0.88, 0.007) * tramo(0.2, 0.5);
 
@@ -134,6 +140,7 @@ void main() {
 
     luz += azul * (lineas * 0.75 + pulso + 0.07 * dentro + expansion * 0.8) * tramo(0.0, 0.12);
     luz += vec3(0.7, 0.9, 1.0) * destello;
+    luz += vec3(0.25, 1.0, 0.7) * golpe * cerca * cerca * (0.5 * dentro + lineas * 0.5);
     // Las líneas más intensas tiran a blanco, como un tubo encendido.
     luz += vec3(0.5) * smoothstep(1.0, 2.4, lineas) * tramo(0.0, 0.12);
   }
@@ -278,4 +285,66 @@ void main() {
     + vec3(0.6) * smoothstep(0.7, 1.4, puntas);
   float corte = smoothstep(borde, borde * 0.6, abs(p.y));
   salida = vec4(color * corte, 1.0);
+}`;
+
+export const BALA = `#version 300 es
+precision highp float;
+in vec2 p;
+out vec4 salida;
+uniform vec2 a;
+uniform vec2 b;
+uniform float aspecto;
+uniform float grosor;
+uniform float borde;
+uniform float tiempo;
+uniform float fuerza;
+uniform float cabeza;
+${RUIDO}
+void main() {
+  float largo = length((b - a) * vec2(aspecto, 1.0)) / grosor;
+  vec3 verde = vec3(0.12, 1.0, 0.32);
+  // 0 al final de la estela y 1 en la cabeza.
+  float t = clamp(p.x / max(largo, 0.001), 0.0, 1.0);
+  float temblor = (ruido(vec2(p.x * 2.0 - tiempo * 30.0, 4.0)) - 0.5) * 0.35 * (1.0 - t);
+  float ancho = 0.02 + 0.16 * t * t;
+  float d = abs(p.y + temblor);
+  float dentro = step(0.0, p.x) * step(p.x, largo) * step(0.01, largo);
+  float estela = (ancho / (d + ancho * 0.5) * exp(-d * 4.0)) * t * t * dentro;
+
+  float r = length(p - vec2(largo, 0.0));
+  float bola = exp(-r * r * 9.0) * 1.8 + 0.10 / (r + 0.08) * exp(-r * 2.5);
+  bola *= cabeza * (0.9 + 0.1 * sin(tiempo * 40.0));
+
+  float total = (estela * 0.7 + bola) * fuerza;
+  vec3 color = verde * total + vec3(0.8) * smoothstep(0.9, 2.2, total);
+  float corte = smoothstep(borde, borde * 0.6, max(abs(p.y), max(-p.x, p.x - largo)));
+  salida = vec4(color * corte, 1.0);
+}`;
+
+/** Fogonazo al disparar y chispazo al chocar. */
+export const IMPACTO = `#version 300 es
+precision highp float;
+in vec2 p;
+out vec4 salida;
+uniform float borde;
+uniform float fuerza;
+uniform float semilla;
+float neon(float d, float grosor) { return grosor / (abs(d) + grosor * 0.45); }
+${RUIDO}
+void main() {
+  float r = length(p);
+  float avance = 1.0 - fuerza;
+  float abre = 1.0 - fuerza * fuerza * fuerza;
+  vec3 verde = vec3(0.12, 1.0, 0.32);
+  float luz = neon(r - abre * 0.85, 0.014) * fuerza * fuerza;
+  // Esquirlas que salen disparadas en direcciones irregulares.
+  float sector = atan(p.y, p.x) / 6.2831853 * 11.0;
+  float n = mod(floor(sector), 11.0);
+  float lejos = abre * (0.45 + 0.6 * azar(vec2(n, semilla)));
+  float lado = (fract(sector) - 0.5) * r * 0.57;
+  luz += neon(lado, 0.010) * smoothstep(lejos * 0.15, lejos * 0.7, r) * smoothstep(lejos, lejos * 0.92, r)
+    * fuerza;
+  luz += exp(-r * r * 14.0) * pow(fuerza, 5.0) * 2.5;
+  vec3 color = verde * luz * 0.8 + vec3(0.8) * smoothstep(0.9, 2.2, luz);
+  salida = vec4(color * smoothstep(borde, borde * 0.7, r), 1.0);
 }`;

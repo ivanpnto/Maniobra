@@ -1,5 +1,5 @@
 import { Grafica } from '../../base/grafica';
-import { CUADRADO, ESCUDO, FONDO, FRANJA, FUEGO, LUCES, RAYO } from './shaders';
+import { BALA, CUADRADO, ESCUDO, FONDO, FRANJA, FUEGO, IMPACTO, LUCES, RAYO } from './shaders';
 
 interface Visible {
   /** Centro de 0 a 1 respecto a la imagen, sin espejo. */
@@ -12,7 +12,11 @@ interface Visible {
 }
 
 export interface EscudoVisible extends Visible {
+  id: number;
   angulo: number;
+  /** De 0 a 1: cuánto vibra por un golpe, y de dónde le llegó. */
+  golpe: number;
+  anguloGolpe: number;
 }
 
 export interface FuegoVisible extends Visible {
@@ -33,10 +37,40 @@ export interface RayoVisible {
   saltando: boolean;
 }
 
+export interface BalaVisible {
+  /** Final de la estela y cabeza, de 0 a 1 respecto a la imagen y sin espejo. */
+  a: { x: number; y: number };
+  b: { x: number; y: number };
+  /** Radio del halo en fracción del alto. */
+  grosor: number;
+  fuerza: number;
+  /** Falso en la estela que queda atrás tras un rebote. */
+  cabeza: boolean;
+}
+
+export interface ImpactoVisible {
+  x: number;
+  y: number;
+  radio: number;
+  /** De 1 a 0 según se apaga. */
+  fuerza: number;
+  semilla: number;
+}
+
+export interface Escena {
+  escudos: readonly EscudoVisible[];
+  fuegos: readonly FuegoVisible[];
+  rayos: readonly RayoVisible[];
+  balas: readonly BalaVisible[];
+  impactos: readonly ImpactoVisible[];
+}
+
 /** Cuántos radios ocupa el cuadrado de cada hechizo, con su halo. */
 const BORDE_ESCUDO = 1.7;
 const BORDE_FUEGO = 3.2;
 const BORDE_RAYO = 1.6;
+const BORDE_BALA = 1.5;
+const BORDE_IMPACTO = 1.2;
 
 /** Dibuja la cámara a oscuras y suma encima la luz de cada hechizo. */
 export class Luz {
@@ -45,6 +79,8 @@ export class Luz {
   private readonly escudo: Shader;
   private readonly fuego: Shader;
   private readonly rayo: Shader;
+  private readonly bala: Shader;
+  private readonly impacto: Shader;
 
   constructor(private readonly lienzo: HTMLCanvasElement) {
     this.grafica = new Grafica(lienzo);
@@ -53,6 +89,8 @@ export class Luz {
     this.escudo = new Shader(gl, this.grafica.programa(ESCUDO, CUADRADO));
     this.fuego = new Shader(gl, this.grafica.programa(FUEGO, CUADRADO));
     this.rayo = new Shader(gl, this.grafica.programa(RAYO, FRANJA));
+    this.bala = new Shader(gl, this.grafica.programa(BALA, FRANJA));
+    this.impacto = new Shader(gl, this.grafica.programa(IMPACTO, CUADRADO));
     // La luz se suma: donde se cruzan dos hechizos, brilla más.
     gl.blendFunc(gl.ONE, gl.ONE);
   }
@@ -62,12 +100,7 @@ export class Luz {
   }
 
   /** `tiempo`, en segundos. */
-  dibujar(
-    escudos: readonly EscudoVisible[],
-    fuegos: readonly FuegoVisible[],
-    rayos: readonly RayoVisible[],
-    tiempo: number,
-  ): void {
+  dibujar(escena: Escena, tiempo: number): void {
     this.grafica.comprobar();
     const { gl } = this.grafica;
     const aspecto = this.lienzo.width / this.lienzo.height;
@@ -75,43 +108,59 @@ export class Luz {
     gl.disable(gl.BLEND);
     this.fondo.usar();
     this.fondo.numero('aspecto', aspecto);
-    const { lugares, tonos } = luces(fuegos, rayos, tiempo);
+    const { lugares, tonos } = luces(escena, tiempo);
     gl.uniform3fv(this.fondo.lugar('luces'), lugares);
     gl.uniform3fv(this.fondo.lugar('tonos'), tonos);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.enable(gl.BLEND);
-    const cuadrado = (shader: Shader, h: Visible, borde: number) => {
+    const cuadrado = (shader: Shader, h: Omit<Visible, 'carga'>, borde: number) => {
       gl.uniform2f(shader.lugar('centro'), h.x, h.y);
       gl.uniform2f(shader.lugar('medio'), h.radio / aspecto, h.radio);
       shader.numero('borde', borde);
       shader.numero('tiempo', tiempo);
-      shader.numero('carga', h.carga);
       shader.numero('fuerza', h.fuerza);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
-    for (const f of fuegos) {
+    const franja = (shader: Shader, h: Omit<BalaVisible, 'cabeza'>, borde: number) => {
+      gl.uniform2f(shader.lugar('a'), h.a.x, h.a.y);
+      gl.uniform2f(shader.lugar('b'), h.b.x, h.b.y);
+      shader.numero('aspecto', aspecto);
+      shader.numero('grosor', h.grosor);
+      shader.numero('borde', borde);
+      shader.numero('tiempo', tiempo);
+      shader.numero('fuerza', h.fuerza);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    for (const f of escena.fuegos) {
       this.fuego.usar();
+      this.fuego.numero('carga', f.carga);
       this.fuego.numero('viento', f.viento);
       this.fuego.numero('semilla', f.semilla);
       cuadrado(this.fuego, f, BORDE_FUEGO);
     }
-    for (const e of escudos) {
+    for (const e of escena.escudos) {
       this.escudo.usar();
+      this.escudo.numero('carga', e.carga);
+      this.escudo.numero('golpe', e.golpe);
+      this.escudo.numero('anguloGolpe', e.anguloGolpe);
       this.escudo.numero('angulo', e.angulo);
       cuadrado(this.escudo, e, BORDE_ESCUDO);
     }
-    for (const r of rayos) {
+    for (const r of escena.rayos) {
       this.rayo.usar();
-      gl.uniform2f(this.rayo.lugar('a'), r.a.x, r.a.y);
-      gl.uniform2f(this.rayo.lugar('b'), r.b.x, r.b.y);
-      this.rayo.numero('aspecto', aspecto);
-      this.rayo.numero('grosor', r.grosor);
-      this.rayo.numero('borde', BORDE_RAYO);
-      this.rayo.numero('tiempo', tiempo);
-      this.rayo.numero('fuerza', r.fuerza);
       this.rayo.numero('saltando', r.saltando ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      franja(this.rayo, r, BORDE_RAYO);
+    }
+    for (const b of escena.balas) {
+      this.bala.usar();
+      this.bala.numero('cabeza', b.cabeza ? 1 : 0);
+      franja(this.bala, b, BORDE_BALA);
+    }
+    for (const i of escena.impactos) {
+      this.impacto.usar();
+      this.impacto.numero('semilla', i.semilla);
+      cuadrado(this.impacto, i, BORDE_IMPACTO);
     }
   }
 
@@ -120,10 +169,9 @@ export class Luz {
   }
 }
 
-/** Llamas y rayos iluminan la habitación, y su luz tiembla con ellos. */
+/** Los hechizos iluminan la habitación. Si hay más luces que sitio, sobran las balas. */
 function luces(
-  fuegos: readonly FuegoVisible[],
-  rayos: readonly RayoVisible[],
+  { fuegos, rayos, balas }: Escena,
   tiempo: number,
 ): { lugares: Float32Array; tonos: Float32Array } {
   const titila = 1 + 0.08 * Math.sin(tiempo * 17) + 0.05 * Math.sin(tiempo * 29);
@@ -136,6 +184,10 @@ function luces(
       const i = r.fuerza * 0.35 * titila;
       const lugar = [(r.a.x + r.b.x) / 2, (r.a.y + r.b.y) / 2, r.grosor * 4];
       return { lugar, tono: [i * 0.7, i * 0.45, i] };
+    }),
+    ...balas.filter((b) => b.cabeza).map((b) => {
+      const i = b.fuerza * 0.4;
+      return { lugar: [b.b.x, b.b.y, b.grosor * 4], tono: [i * 0.35, i, i * 0.4] };
     }),
   ];
   // Alcance 1 en las que sobran: su tono es negro, pero dividir entre 0 no vale.
