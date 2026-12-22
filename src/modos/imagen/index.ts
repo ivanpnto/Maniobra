@@ -29,7 +29,6 @@ export function crear(): Modo {
   borde.className = 'imagen-marco';
   const ayuda = document.createElement('p');
   ayuda.className = 'imagen-ayuda';
-  ayuda.textContent = 'Pellizca en el aire con las dos manos y sepáralas';
 
   const filtros = grupo('imagen-filtros');
   const botones = EFECTOS.map((e) => {
@@ -76,7 +75,6 @@ export function crear(): Modo {
         // Sin filtro no se vería nada dentro del marco.
         efecto ??= 'comic';
         viendoOriginal = false;
-        ayuda.hidden = true;
         marcar();
       }
       marco = aMarco(zona, imagen, ventana);
@@ -85,6 +83,10 @@ export function crear(): Modo {
     }
     estirando = zona;
 
+    const texto = marco
+      ? 'Para quitar el marco, pellizca con las dos manos y júntalas'
+      : 'Pellizca en el aire con las dos manos y sepáralas';
+    if (ayuda.textContent !== texto) ayuda.textContent = texto;
     borde.hidden = !marco || viendoOriginal || !efecto;
     borde.classList.toggle('sujeto', zona !== undefined);
     if (!marco) return;
