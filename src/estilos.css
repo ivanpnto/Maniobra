@@ -30,28 +30,121 @@ button {
 button:disabled { opacity: 0.55; cursor: default; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-#prueba {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
-  min-height: 100dvh;
-}
-#escena { display: grid; place-items: center; background: #000; overflow: hidden; }
-/* Vídeo y puntos se reflejan juntos: el resto del código trabaja sin espejo. */
-#escena > * {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100dvh;
-  object-fit: contain;
-  transform: scaleX(-1);
-}
-aside { padding: 1.5rem; }
-dl { margin: 0 0 1.5rem; }
-dl div { padding: 0.6rem 0; border-bottom: 1px solid #2b343c; }
-dt { color: #a9b6c0; font-size: 0.875rem; }
-dd { margin: 0; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-pre { white-space: pre-wrap; font-size: 0.8125rem; line-height: 1.5; }
+#app { position: fixed; inset: 0; overflow: hidden; }
+#escena, #escena > *, #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Las manos pasan por encima de los botones, como si los tocaran. */
+#lienzo { z-index: 1; pointer-events: none; }
+/* Vídeo y manos se reflejan juntos: los puntos se guardan siempre sin espejo. */
+#video, #lienzo { object-fit: cover; transform: scaleX(-1); }
 
-@media (max-width: 760px) {
-  #prueba { grid-template-columns: 1fr; }
-  #escena > * { height: 60dvh; }
+/* En el menú la cámara queda oscura y teñida; las manos se pintan encima a color. */
+#video { transition: filter 0.4s; }
+[data-pantalla='menu'] #video { filter: grayscale(1) contrast(1.1) brightness(0.4); }
+#tinte {
+  background: linear-gradient(#2a3f9e, #0c1a4a);
+  mix-blend-mode: color;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+[data-pantalla='menu'] #tinte { opacity: 1; }
+
+header { position: absolute; top: 5vh; left: 5vw; }
+header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
+[data-pantalla='modo'] h2, [data-pantalla='menu'] #salir { display: none; }
+
+#salir {
+  position: relative;
+  min-width: 11rem;
+  padding: 1.1rem 1.5rem;
+  font-size: 1.25rem;
+  text-align: left;
+  color: #fff;
+  background:
+    linear-gradient(#59c9ff80, #59c9ff80) left / calc(var(--avance, 0) * 100%) 100% no-repeat,
+    #0c1430d9;
+}
+#salir small { display: block; font-size: 0.875rem; font-weight: 400; }
+
+/* En la parte baja: el brazo se cansa menos y la cara queda a la vista. */
+#menu {
+  position: absolute;
+  inset: auto 8vw 15vh;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5vw;
+}
+.tarjeta {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 26vh;
+  padding: 1.25rem;
+  text-align: left;
+  color: #fff;
+  background: #0c1430b3;
+  border: 2px solid #8fa6ff66;
+  border-radius: 1rem;
+  transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.tarjeta strong { font-size: clamp(1.1rem, 2vw, 1.9rem); }
+.tarjeta span { font-weight: 400; font-size: clamp(0.875rem, 1.1vw, 1.05rem); }
+.tarjeta:disabled { opacity: 1; color: #b4bfe6; background: #0c143080; border-color: transparent; }
+.tarjeta.apuntado, .tarjeta:enabled:hover {
+  transform: translateY(-0.6rem);
+  background: #2c48c9e6;
+  border-color: #fff;
+}
+[data-pantalla='modo'] #menu, [data-pantalla='modo'] #pista { display: none; }
+
+#pista {
+  position: absolute;
+  inset: auto 0 5vh;
+  margin: 0;
+  text-align: center;
+  font-size: 1.125rem;
+}
+#modo { position: absolute; inset: 0; }
+[data-pantalla='menu'] #modo { display: none; }
+.aviso-modo {
+  position: absolute;
+  inset: auto 0 12vh;
+  margin: auto;
+  width: fit-content;
+  padding: 0.75rem 1.25rem;
+  background: #0c1430d9;
+  border-radius: 0.5rem;
+  font-size: 1.25rem;
+}
+/* El botón de salir queda siempre por encima del modo. */
+header { z-index: 1; }
+
+.cursor {
+  position: absolute;
+  z-index: 2;
+  top: -1.1rem;
+  left: -1.1rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 4px solid var(--color);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0008;
+  pointer-events: none;
+  transition: scale 0.12s, background-color 0.12s;
+}
+.cursor.cerrado { scale: 0.6; background: var(--color); }
+
+#diagnostico {
+  position: absolute;
+  z-index: 3;
+  top: 5vh;
+  right: 2vw;
+  width: 20rem;
+  padding: 1rem;
+  background: #0c1430f0;
+  border-radius: 0.75rem;
+}
+pre { margin: 0 0 1rem; white-space: pre-wrap; font-size: 0.8125rem; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Maniobra · Prueba de cámara</title>
+    <title>Maniobra</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/estilos.css" />
   </head>
   <body>
     <main id="inicio">
       <h1>Maniobra</h1>
-      <p>Prueba de cámara: comprueba si tu equipo sigue tus manos con fluidez.</p>
+      <p>Mueve las manos ante la cámara para manejarlo todo. Solo este primer clic necesita el ratón.</p>
       <p>
         El vídeo se procesa en tu equipo y no se envía a ningún sitio. MediaPipe, la librería de
         Google que detecta las manos, sí envía a Google
@@ -20,23 +20,26 @@
       <p id="estado" role="status"></p>
     </main>
 
-    <section id="prueba" hidden>
+    <div id="app" data-pantalla="menu" hidden>
       <div id="escena">
         <video id="video" playsinline muted></video>
-        <canvas id="lienzo"></canvas>
+        <div id="tinte"></div>
       </div>
-      <aside>
-        <dl>
-          <div><dt>Pantalla</dt><dd id="d-pantalla">–</dd></div>
-          <div><dt>Cámara</dt><dd id="d-camara">–</dd></div>
-          <div><dt>Detección</dt><dd id="d-deteccion">–</dd></div>
-          <div><dt>Manos</dt><dd id="d-manos">–</dd></div>
-        </dl>
-        <button id="medir" type="button">Medir 30 segundos</button>
-        <pre id="resultado" hidden></pre>
-        <button id="copiar" type="button" hidden>Copiar resultado</button>
+      <header>
+        <h2>Maniobra</h2>
+        <button id="salir" type="button" data-mantener>Salir<small>Mantén el índice aquí</small></button>
+      </header>
+      <div id="modo"></div>
+      <div id="menu-hueco"></div>
+      <p id="pista" role="status"></p>
+      <canvas id="lienzo"></canvas>
+      <aside id="diagnostico" aria-label="Diagnóstico" hidden>
+        <pre class="datos"></pre>
+        <button class="medir" type="button">Medir 30 segundos</button>
+        <pre class="resultado" hidden></pre>
+        <button class="copiar" type="button" hidden>Copiar resultado</button>
       </aside>
-    </section>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

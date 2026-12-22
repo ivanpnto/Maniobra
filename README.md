@@ -1,8 +1,15 @@
 # Maniobra
 
-Web para jugar y experimentar moviendo las manos ante la cámara. Tendrá un menú manejado con las manos y varios modos independientes.
+Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
 
-**Estado:** prueba de cámara. Comprueba si un equipo detecta las manos con fluidez antes de construir el menú.
+**Estado:** el menú funciona. El primer modo, Imagen, está en desarrollo.
+
+## Cómo se maneja
+
+- **Elegir:** apunta con el índice y junta índice y pulgar.
+- **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
+- **Sin manos:** ratón, teclado y `Esc` hacen lo mismo.
+- **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
 
 ## Ponerlo en marcha
 
@@ -13,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Abre la dirección que aparece en la terminal, acepta el aviso y pulsa **Medir 30 segundos** con las manos a la vista.
+Abre la dirección que aparece en la terminal y acepta el aviso.
 
 | Orden | Qué hace |
 | --- | --- |
@@ -23,10 +30,17 @@ Abre la dirección que aparece en la terminal, acepta el aviso y pulsa **Medir 3
 
 ## Cómo está hecho
 
-- `src/base/camara.ts` abre la cámara y explica los fallos.
-- `src/base/detector.ts` es el único archivo que conoce MediaPipe. Puede cambiarse o moverse a un worker sin tocar el resto.
-- `src/base/medidor.ts` calcula la fluidez. No depende del navegador, así que se prueba sin cámara.
-- `src/base/dibujo.ts` pinta los 21 puntos de cada mano.
+- `src/base/` contiene lo común: cámara, detección, gestos, cursor y diagnóstico.
+- `src/menu/` dibuja el menú a partir de `src/modos/catalogo.ts`.
+- `src/modos/` tiene una carpeta por modo. Todos cumplen el contrato de `src/base/modo.ts`.
+
+Algunas decisiones:
+
+- **Los modos no se conocen entre sí.** Una prueba falla si uno importa código de otro, de la cámara o de MediaPipe.
+- **Solo `detector.ts` conoce MediaPipe.** Puede cambiarse o moverse a un worker sin tocar el resto.
+- **Cada mano tiene memoria.** MediaPipe puede confundir izquierda y derecha al moverlas rápido, así que `seguimiento.ts` empareja cada mano con su posición y velocidad anteriores.
+- **El pellizco usa dos umbrales y se mide en tamaños de palma.** Así no parpadea ni depende de la distancia a la cámara.
+- **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 El modelo de detección está en el repositorio y el motor se copia desde `node_modules`. Así todos los equipos usan las mismas versiones.
 

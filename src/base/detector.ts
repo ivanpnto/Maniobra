@@ -4,12 +4,14 @@ import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 export interface Punto {
   x: number;
   y: number;
-  z: number;
 }
 
-export interface Mano {
+/** Una mano tal como sale del modelo, sin memoria de la imagen anterior. */
+export interface ManoDetectada {
   /** Los 21 puntos de la mano, en el orden de MediaPipe. */
   puntos: Punto[];
+  /** Cuánto cree el modelo que es la derecha: de -1 (izquierda) a 1 (derecha). */
+  derecha: number;
 }
 
 /**
@@ -18,10 +20,8 @@ export interface Mano {
  */
 export interface Detector {
   readonly procesador: 'GPU' | 'CPU';
-  detectar(video: HTMLVideoElement, ahora: number): Mano[];
+  detectar(video: HTMLVideoElement, ahora: number): ManoDetectada[];
 }
-
-export const CONEXIONES = HandLandmarker.HAND_CONNECTIONS;
 
 export async function crearDetector(): Promise<Detector> {
   const motor = await FilesetResolver.forVisionTasks(new URL('motor', document.baseURI).href);
@@ -47,7 +47,12 @@ export async function crearDetector(): Promise<Detector> {
 
   return {
     procesador,
-    detectar: (video, ahora) =>
-      modelo.detectForVideo(video, ahora).landmarks.map((puntos) => ({ puntos })),
+    detectar(video, ahora) {
+      const { landmarks, handedness } = modelo.detectForVideo(video, ahora);
+      return landmarks.map((puntos, i) => {
+        const lado = handedness[i]?.[0];
+        return { puntos, derecha: lado ? (lado.categoryName === 'Right' ? 1 : -1) * lado.score : 0 };
+      });
+    },
   };
 }

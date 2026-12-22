@@ -25,3 +25,10 @@ export function explicarFallo(error: unknown): string {
       return `No se ha podido empezar: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
+
+export function cerrarCamara(video: HTMLVideoElement): void {
+  if (video.srcObject instanceof MediaStream) {
+    video.srcObject.getTracks().forEach((pista) => pista.stop());
+  }
+  video.srcObject = null;
+}
