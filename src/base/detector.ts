@@ -6,10 +6,15 @@ export interface Punto {
   y: number;
 }
 
+/** Punto de una mano. `z` es la profundidad en la escala de `x`: menor, más cerca de la cámara. */
+export interface PuntoMano extends Punto {
+  z: number;
+}
+
 /** Una mano tal como sale del modelo, sin memoria de la imagen anterior. */
 export interface ManoDetectada {
   /** Los 21 puntos de la mano, en el orden de MediaPipe. */
-  puntos: Punto[];
+  puntos: PuntoMano[];
   /** Cuánto cree el modelo que es la derecha: de -1 (izquierda) a 1 (derecha). */
   derecha: number;
 }

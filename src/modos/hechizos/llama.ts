@@ -7,13 +7,19 @@ const MINIMO = 0.8;
 const A_MEDIAS = 400;
 const PRENDER = 450;
 const CONSUMIR = 550;
+/** Sin una palma debajo se apaga deprisa: flotando sola parecería una pegatina. */
+const EXTINGUIR = 220;
+/** Lo que aguanta mientras la mano cambia de postura, por si solo ha sido un temblor. */
+const SIN_PALMA = 180;
 /** Un fallo de detección más corto que esto no cambia nada. */
 const GRACIA = 200;
 
-export type Gesto = 'puno' | 'suelta' | 'otro' | 'ausente';
+/** `palma`: abierta y en posición de sostener la llama. `otro`: cualquier otra postura. */
+export type Gesto = 'puno' | 'palma' | 'otro' | 'ausente';
 
 /**
  * La vida de una llama: el puño la carga, al abrir la mano prende y otro puño la consume.
+ * También se apaga si la palma deja de sostenerla.
  * Tras consumirse hay que abrir la mano: si no, el mismo puño empezaría a cargar otra.
  */
 export class Llama {
@@ -23,6 +29,7 @@ export class Llama {
   private aMedias = 0;
   private energia = 0;
   private fuego = 0;
+  private apagado = CONSUMIR;
 
   /** De 0 a 1: energía que sale del puño. */
   get carga(): number {
@@ -37,6 +44,10 @@ export class Llama {
   /** La mano está ocupada con fuego y no puede invocar un escudo. */
   get activa(): boolean {
     return this.estado !== 'reposo' || this.fuego > 0;
+  }
+
+  get encendida(): boolean {
+    return this.estado === 'encendida';
   }
 
   get terminada(): boolean {
@@ -56,16 +67,21 @@ export class Llama {
         break;
       case 'cargando':
         if (perdida || this.aMedias > A_MEDIAS) this.estado = 'reposo';
-        else if (gesto === 'suelta') {
+        else if (gesto === 'palma') {
           this.estado = this.energia >= MINIMO ? 'encendida' : 'reposo';
         }
         break;
       case 'encendida':
-        if (perdida) this.estado = 'reposo';
-        else if (gesto === 'puno') this.estado = 'consumida';
+        if (gesto === 'puno') {
+          this.estado = 'consumida';
+          this.apagado = CONSUMIR;
+        } else if (perdida || this.aMedias > SIN_PALMA) {
+          this.estado = 'consumida';
+          this.apagado = EXTINGUIR;
+        }
         break;
       case 'consumida':
-        if (perdida || gesto === 'suelta' || this.aMedias > A_MEDIAS) this.estado = 'reposo';
+        if (perdida || gesto === 'palma' || this.aMedias > A_MEDIAS) this.estado = 'reposo';
         break;
     }
     if (this.estado !== 'reposo') this.enPuno = 0;
@@ -74,7 +90,7 @@ export class Llama {
     if (this.estado !== 'cargando' || gesto === 'puno') {
       this.energia = acercar(this.energia, this.estado === 'cargando', dt / CARGA, dt / 300);
     }
-    this.fuego = acercar(this.fuego, this.estado === 'encendida', dt / PRENDER, dt / CONSUMIR);
+    this.fuego = acercar(this.fuego, this.estado === 'encendida', dt / PRENDER, dt / this.apagado);
   }
 }
 

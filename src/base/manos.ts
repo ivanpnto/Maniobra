@@ -1,4 +1,4 @@
-import type { ManoDetectada, Punto } from './detector';
+import type { ManoDetectada, Punto, PuntoMano } from './detector';
 import { aperturaPellizco, pellizca } from './gestos';
 import { aVentana, suavizar, type Medidas } from './puntero';
 import { Seguimiento, type Lado } from './seguimiento';
@@ -8,7 +8,7 @@ export interface Mano {
   readonly id: number;
   readonly lado: Lado;
   /** Los 21 puntos, de 0 a 1 respecto a la imagen y sin espejo. */
-  readonly puntos: Punto[];
+  readonly puntos: PuntoMano[];
   /** Punta del índice en píxeles de la ventana, ya suavizada. */
   readonly cursor: Punto;
   /** Punto medio entre pulgar e índice. Para arrastrar: apenas se mueve al abrir los dedos. */

@@ -1,4 +1,5 @@
 import type { Mano } from '../../base/manos';
+import type { Lado } from '../../base/seguimiento';
 
 /** Punta y nudillo medio de índice, corazón, anular y meñique. */
 const DEDOS = [[8, 6], [12, 10], [16, 14], [20, 18]] as const;
@@ -15,8 +16,13 @@ export interface Palma {
   abierta: boolean;
   /** Los cuatro dedos recogidos. */
   puno: boolean;
-  /** Los cuatro dedos fuera del puño, aunque no estén del todo estirados. */
+  /** Al menos tres dedos fuera del puño, aunque no estén del todo estirados. */
   suelta: boolean;
+  /**
+   * Si la palma podría sostener algo: en fotos reales, cerca de 1 cuando mira a la cámara o hacia
+   * arriba, de 0 cuando mira hacia abajo y de -1 cuando se ve el dorso.
+   */
+  sosten: number;
 }
 
 export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
@@ -42,6 +48,25 @@ export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
     angulo: Math.atan2(y(9) - y(0), x(9) - x(0)),
     abierta: tamano > 0 && estirados && deFrente,
     puno: tamano > 0 && dedos.every((e) => e < 0.85),
-    suelta: tamano > 0 && dedos.every((e) => e > 1),
+    suelta: tamano > 0 && dedos.filter((e) => e > 0.95).length >= 3,
+    sosten: medirSosten(puntos, lado, aspecto),
   };
+}
+
+/** Suma lo que la palma mira hacia arriba y hacia la cámara, a partir de su perpendicular. */
+function medirSosten(puntos: Mano['puntos'], lado: Lado, aspecto: number): number {
+  const desdeMuneca = (i: number) => {
+    const p = puntos[i]!;
+    const m = puntos[0]!;
+    return { x: (p.x - m.x) * aspecto, y: p.y - m.y, z: (p.z - m.z) * aspecto };
+  };
+  const a = desdeMuneca(5);
+  const b = desdeMuneca(17);
+  const x = a.y * b.z - a.z * b.y;
+  const y = a.z * b.x - a.x * b.z;
+  const z = a.x * b.y - a.y * b.x;
+  const largo = Math.hypot(x, y, z);
+  if (largo === 0) return 0;
+  // La perpendicular sale de la palma en la derecha y del dorso en la izquierda.
+  return ((lado === 'derecha' ? -1 : 1) * (y + z)) / largo;
 }

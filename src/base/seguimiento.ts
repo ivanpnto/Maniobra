@@ -1,4 +1,4 @@
-import type { ManoDetectada, Punto } from './detector';
+import type { ManoDetectada, Punto, PuntoMano } from './detector';
 
 export type Lado = 'izquierda' | 'derecha';
 
@@ -6,7 +6,7 @@ export interface ManoSeguida {
   /** No cambia mientras se siga la misma mano, aunque se corrija su lado. */
   readonly id: number;
   lado: Lado;
-  puntos: Punto[];
+  puntos: PuntoMano[];
   /** Cuándo se detectó por última vez. */
   visto: number;
 }

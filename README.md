@@ -10,7 +10,7 @@ Web para jugar y experimentar moviendo las manos ante la cámara, con un menú m
 - **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
 - **Hechizos:**
   - *Escudo:* enseña la palma abierta y mantenla quieta un segundo.
-  - *Fuego:* cierra el puño segundo y medio para cargarlo y ábrelo para que prenda; otro puño lo apaga.
+  - *Fuego:* cierra el puño segundo y medio para cargarlo y ábrelo para que prenda. Se apaga con otro puño, o si la palma deja de mirar a la cámara o hacia arriba.
   - *Rayo:* junta índice y pulgar en las dos manos y sepáralas.
   - *Disparo:* apunta de lado con el índice y el pulgar levantado, y bájalo para disparar. Con dos dedos sale más grande y lento. Rebota en los bordes y en el escudo de la otra mano.
 - **Sin manos:** ratón, teclado y `Esc` hacen lo mismo.

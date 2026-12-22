@@ -47,7 +47,7 @@ export class Fuegos {
       const velocidad = dt > 0 ? ((dx * aspecto) / f.radio / dt) * 1000 : 0;
       const viento = Math.max(-1, Math.min(1, -velocidad * 0.16));
       f.viento += (viento - f.viento) * (1 - Math.exp(-dt / RETRASO_VIENTO));
-      f.llama.actualizar(ocupada(mano.id) ? 'otro' : gestoDe(palma), dt);
+      f.llama.actualizar(ocupada(mano.id) ? 'otro' : gestoDe(mano, palma, f.llama.encendida), dt);
     }
     for (const [id, f] of this.porMano) {
       if (!manos.some((m) => m.id === id)) f.llama.actualizar('ausente', dt);
@@ -59,6 +59,9 @@ export class Fuegos {
   }
 }
 
-function gestoDe(palma: Palma): Gesto {
-  return palma.puno ? 'puno' : palma.suelta ? 'suelta' : 'otro';
+function gestoDe(mano: Mano, palma: Palma, encendida: boolean): Gesto {
+  if (palma.puno) return 'puno';
+  // Se pide menos para seguir que para prender: así no parpadea cerca del límite.
+  const sostiene = palma.sosten > (encendida ? 0.3 : 0.5);
+  return palma.suelta && sostiene && !mano.pellizco ? 'palma' : 'otro';
 }

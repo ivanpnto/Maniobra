@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Punto } from '../src/base/detector';
+import type { PuntoMano } from '../src/base/detector';
 import type { Mano } from '../src/base/manos';
 import type { Lado } from '../src/base/seguimiento';
 import { Balas } from '../src/modos/hechizos/balas';
@@ -13,12 +13,12 @@ import { Rayos } from '../src/modos/hechizos/rayos';
 
 /** Mano con los dedos hacia arriba. `giro` 1 es la palma derecha de frente; -1, su dorso. */
 function mano(giro: number, { dedos = 1, x = 0.5, lado = 'derecha' as Lado } = {}): Mano {
-  const puntos: Punto[] = Array.from({ length: 21 }, () => ({ x, y: 0.6 }));
+  const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x, y: 0.6, z: 0 }));
   [5, 9, 13, 17].forEach((base, i) => {
     const dx = (0.06 - i * 0.04) * giro;
     [0, 0.06, 0.1, 0.14].forEach((alto, j) => {
       const y = 0.4 - (j < 2 ? alto : dedos ? alto : 0.03 - alto / 2);
-      puntos[base + j] = { x: x + dx, y };
+      puntos[base + j] = { x: x + dx, y, z: 0 };
     });
   });
   return {
@@ -90,11 +90,11 @@ test('el puño carga, al abrir prende y otro puño la consume', () => {
   quemar(l, 1100, 'puno');
   expect([l.carga, l.fuerza]).toEqual([1, 0]);
   quemar(l, 100, 'otro'); // Mano a medio abrir.
-  quemar(l, 5000, 'suelta');
+  quemar(l, 5000, 'palma');
   expect([l.carga, l.fuerza]).toEqual([0, 1]);
   quemar(l, 3000, 'puno');
   expect([l.carga, l.fuerza]).toEqual([0, 0]); // El mismo puño no vuelve a cargar.
-  quemar(l, 100, 'suelta');
+  quemar(l, 100, 'palma');
   expect(l.terminada).toBe(true);
   quemar(l, 1600, 'puno');
   expect(l.carga).toBe(1);
@@ -103,10 +103,10 @@ test('el puño carga, al abrir prende y otro puño la consume', () => {
 test('abrir demasiado pronto no prende, y la llama aguanta un fallo breve', () => {
   const l = new Llama();
   quemar(l, 1200, 'puno');
-  quemar(l, 1000, 'suelta');
+  quemar(l, 1000, 'palma');
   expect(l.fuerza).toBe(0);
   quemar(l, 1600, 'puno');
-  quemar(l, 1000, 'suelta');
+  quemar(l, 1000, 'palma');
   quemar(l, 150, 'ausente');
   expect(l.fuerza).toBe(1);
   quemar(l, 1000, 'ausente');
@@ -120,8 +120,41 @@ test('una mano a medio cerrar no carga, y cancela lo cargado', () => {
   quemar(l, 1000, 'puno');
   quemar(l, 1000, 'otro');
   expect(l.carga).toBe(0);
-  quemar(l, 1000, 'suelta');
+  quemar(l, 1000, 'palma');
   expect(l.fuerza).toBe(0);
+});
+
+/** Mano tumbada con los dedos hacia un lado: la palma mira arriba (1) o abajo (-1). */
+function tumbada(sentido: number): Mano {
+  const m = mano(1);
+  return { ...m, puntos: m.puntos.map(({ x, y }) => ({ x: y, y: 0.5, z: (x - 0.5) * sentido })) };
+}
+
+test('sabe si la palma puede sostener algo', () => {
+  expect(medirPalma(mano(1), 1).sosten).toBeCloseTo(1);
+  expect(medirPalma(mano(-1), 1).sosten).toBeCloseTo(-1); // Dorso.
+  expect(medirPalma(mano(-1, { lado: 'izquierda' }), 1).sosten).toBeCloseTo(1);
+  expect(medirPalma(tumbada(1), 1).sosten).toBeCloseTo(1);
+  expect(medirPalma(tumbada(-1), 1).sosten).toBeCloseTo(-1);
+});
+
+test('la llama se apaga al enseñar el dorso, cambiar de postura o perder la mano', () => {
+  const casos: Mano[][] = [[mano(-1)], [tumbada(-1)], [pistola(0.65)], [{ ...mano(1), pellizco: true }], []];
+  for (const manos of casos) {
+    const f = new Fuegos();
+    const paso = (m: Mano[], ms: number) => {
+      let v = f.actualizar(m, 1, 0);
+      for (let t = 0; t < ms; t += 10) v = f.actualizar(m, 1, 10);
+      return v[0]?.fuerza ?? 0;
+    };
+    paso([mano(1, { dedos: 0 })], 1700);
+    expect(paso([mano(1)], 1000)).toBe(1);
+    expect(paso([tumbada(1)], 1000)).toBe(1); // Hacia arriba la sigue sosteniendo.
+    expect(paso(manos, 120)).toBe(1); // Un temblor no la apaga.
+    expect(paso([mano(1)], 50)).toBe(1);
+    expect(paso(manos, 500)).toBe(0);
+    expect(paso([mano(1)], 1000)).toBe(0); // No revive sola.
+  }
 });
 
 test('una mano con fuego no invoca el escudo', () => {
@@ -185,12 +218,12 @@ test('dos puños cargan fuego, no un rayo', () => {
 
 /** Mano de lado que apunta a la derecha de la imagen. `pulgar`, su altura en palmas. */
 function pistola(pulgar: number, { dedos = 1 } = {}): Mano {
-  const puntos: Punto[] = Array.from({ length: 21 }, () => ({ x: 0.3, y: 0.5 }));
+  const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x: 0.3, y: 0.5, z: 0 }));
   [5, 9, 13, 17].forEach((base, i) => {
     const largo = i < dedos ? [0, 0.06, 0.1, 0.14] : [0, 0.05, 0.02, -0.03];
-    largo.forEach((x, j) => (puntos[base + j] = { x: 0.5 + x, y: 0.5 + i * 0.03 }));
+    largo.forEach((x, j) => (puntos[base + j] = { x: 0.5 + x, y: 0.5 + i * 0.03, z: 0 }));
   });
-  puntos[4] = { x: 0.52, y: 0.5 - pulgar * 0.2 };
+  puntos[4] = { x: 0.52, y: 0.5 - pulgar * 0.2, z: 0 };
   return { ...mano(1), puntos };
 }
 
