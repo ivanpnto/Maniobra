@@ -4,7 +4,7 @@
   "private": true,
   "description": "Hechizos y filtros de cámara que se manejan con las manos, en el navegador.",
   "license": "MIT",
-  "author": "Iván (https://github.com/ivanpnto)",
+  "author": "Iván Pintó Varona (https://github.com/ivanpnto)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ivanpnto/Maniobra.git"
