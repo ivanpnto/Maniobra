@@ -1,13 +1,13 @@
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
-  background: #101418;
+  background: #0b0b0c;
   color: #eef2f5;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100dvh; }
-a { color: #7fd6ff; }
+a { color: #ffc988; }
 
 #inicio {
   max-width: 34rem;
@@ -23,8 +23,8 @@ button {
   padding: 0.75rem 1.25rem;
   border: 0;
   border-radius: 0.5rem;
-  background: #7fd6ff;
-  color: #101418;
+  background: #ffb14a;
+  color: #161618;
   cursor: pointer;
 }
 button:disabled { opacity: 0.55; cursor: default; }
@@ -35,18 +35,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Las manos pasan por encima de los botones, como si los tocaran. */
 #lienzo { z-index: 1; pointer-events: none; }
 /* Vídeo y manos se reflejan juntos: los puntos se guardan siempre sin espejo. */
-#video, #lienzo { object-fit: cover; transform: scaleX(-1); }
+#video, #sombra, #lienzo { object-fit: cover; transform: scaleX(-1); }
 
-/* En el menú la cámara queda oscura y teñida; las manos se pintan encima a color. */
-#video { transition: filter 0.4s; }
-[data-pantalla='menu'] #video { filter: grayscale(1) contrast(1.1) brightness(0.4); }
-#tinte {
-  background: linear-gradient(#2a3f9e, #0c1a4a);
-  mix-blend-mode: color;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-[data-pantalla='menu'] #tinte { opacity: 1; }
+/* En el menú la cámara queda casi a oscuras y las manos la iluminan (ver dibujo.ts).
+   Una capa encima cuesta mucho menos que filtrar el vídeo en cada imagen. */
+#sombra { opacity: 0; transition: opacity 0.4s; }
+[data-pantalla='menu'] #sombra { opacity: 1; }
 
 header { position: absolute; top: 5vh; left: 5vw; }
 header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
@@ -60,8 +54,8 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   text-align: left;
   color: #fff;
   background:
-    linear-gradient(#59c9ff80, #59c9ff80) left / calc(var(--avance, 0) * 100%) 100% no-repeat,
-    #0c1430d9;
+    linear-gradient(#ffb14a99, #ffb14a99) left / calc(var(--avance, 0) * 100%) 100% no-repeat,
+    #1c1c1fe6;
 }
 #salir small { display: block; font-size: 0.875rem; font-weight: 400; }
 
@@ -81,17 +75,18 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   padding: 1.25rem;
   text-align: left;
   color: #fff;
-  background: #0c1430b3;
-  border: 2px solid #8fa6ff66;
+  background: #1c1c1fd9;
+  border: 2px solid #ffffff40;
   border-radius: 1rem;
   transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
 }
 .tarjeta strong { font-size: clamp(1.1rem, 2vw, 1.9rem); }
 .tarjeta span { font-weight: 400; font-size: clamp(0.875rem, 1.1vw, 1.05rem); }
-.tarjeta:disabled { opacity: 1; color: #b4bfe6; background: #0c143080; border-color: transparent; }
+.tarjeta:disabled { opacity: 1; color: #b5b5ba; background: #1c1c1f99; border-color: transparent; }
 .tarjeta.apuntado, .tarjeta:enabled:hover {
   transform: translateY(-0.6rem);
-  background: #2c48c9e6;
+  background: #f3efe6f2;
+  color: #161618;
   border-color: #fff;
 }
 [data-pantalla='modo'] #menu, [data-pantalla='modo'] #pista { display: none; }
@@ -111,7 +106,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   margin: auto;
   width: fit-content;
   padding: 0.75rem 1.25rem;
-  background: #0c1430d9;
+  background: #1c1c1fe6;
   border-radius: 0.5rem;
   font-size: 1.25rem;
 }
@@ -140,7 +135,7 @@ header { z-index: 1; }
   right: 2vw;
   width: 20rem;
   padding: 1rem;
-  background: #0c1430f0;
+  background: #1c1c1ff2;
   border-radius: 0.75rem;
 }
 pre { margin: 0 0 1rem; white-space: pre-wrap; font-size: 0.8125rem; line-height: 1.5; }

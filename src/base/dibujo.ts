@@ -13,9 +13,29 @@ const DEDOS = [
 const PALMA = [0, 1, 5, 9, 13, 17];
 
 /**
- * Recorta las manos del vídeo original y las pone a todo color sobre el fondo oscurecido,
- * con un borde del color de cada una.
+ * Oscurece la cámara salvo alrededor de las manos, que parecen iluminar la habitación.
+ * Es una capa aparte, por debajo de los botones, y basta con pintarla muy pequeña:
+ * solo tiene degradados suaves, así que ampliarla no se nota y apenas cuesta.
  */
+export function dibujarSombra(ctx: CanvasRenderingContext2D, manos: readonly Mano[]): void {
+  const { width: ancho, height: alto } = ctx.canvas;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, ancho, alto);
+  ctx.fillStyle = '#0b0b0ce0';
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.globalCompositeOperation = 'destination-out';
+  for (const { puntos } of manos) {
+    const x = puntos[9]!.x * ancho;
+    const y = puntos[9]!.y * alto;
+    const luz = ctx.createRadialGradient(x, y, 0, x, y, alto * 0.45);
+    luz.addColorStop(0, '#000000a6');
+    luz.addColorStop(1, '#00000000');
+    ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, ancho, alto);
+  }
+}
+
+/** Pinta las manos por encima de los botones, recortadas del vídeo y con su borde de color. */
 export function resaltarManos(
   ctx: CanvasRenderingContext2D,
   video: HTMLVideoElement,
@@ -33,7 +53,6 @@ export function resaltarManos(
   ctx.drawImage(video, 0, 0, ancho, alto);
   ctx.globalCompositeOperation = 'destination-over';
   for (const mano of manos) silueta(ctx, mano, COLORES[mano.lado], ancho / 160);
-  ctx.globalCompositeOperation = 'source-over';
 }
 
 function silueta(ctx: CanvasRenderingContext2D, mano: Mano, color: string, borde: number): void {

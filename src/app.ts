@@ -1,6 +1,6 @@
 import type { Detector } from './base/detector';
 import { Diagnostico } from './base/diagnostico';
-import { COLORES, resaltarManos } from './base/dibujo';
+import { COLORES, dibujarSombra, resaltarManos } from './base/dibujo';
 import { Interaccion } from './base/interaccion';
 import { Manos, type Mano } from './base/manos';
 import type { Modo } from './base/modo';
@@ -14,6 +14,7 @@ const DT_MAXIMO = 100;
 export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: Detector): void {
   const $ = <T extends HTMLElement>(selector: string) => raiz.querySelector<T>(selector)!;
   const ctx = $<HTMLCanvasElement>('#lienzo').getContext('2d')!;
+  const sombra = $<HTMLCanvasElement>('#sombra').getContext('2d')!;
   const espacio = $('#modo');
   const salir = $<HTMLButtonElement>('#salir');
   const pista = $('#pista');
@@ -87,6 +88,8 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
       if (ctx.canvas.width !== imagen.ancho || ctx.canvas.height !== imagen.alto) {
         ctx.canvas.width = imagen.ancho;
         ctx.canvas.height = imagen.alto;
+        sombra.canvas.width = 160;
+        sombra.canvas.height = Math.round((160 * imagen.alto) / imagen.ancho);
       }
       const inicio = performance.now();
       const detectadas = detector.detectar(video, inicio);
@@ -109,7 +112,11 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
       }
     }
     manos.consumir();
-    if (imagenNueva) resaltarManos(ctx, video, abierto ? [] : visibles);
+    if (imagenNueva) {
+      const enMenu = abierto ? [] : visibles;
+      dibujarSombra(sombra, enMenu);
+      resaltarManos(ctx, video, enMenu);
+    }
     diagnostico.pintado(ahora);
   };
   requestAnimationFrame(paso);
