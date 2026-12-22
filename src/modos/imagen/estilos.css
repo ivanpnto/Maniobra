@@ -58,3 +58,21 @@
 .barra.apuntada .barra-guia, .barra:hover .barra-guia { border-color: #fff; }
 .barra.agarrada .barra-guia { border-color: #fff; box-shadow: 0 0 0 4px #ffb14a; }
 .barra:has(input:focus-visible) .barra-guia { outline: 3px solid #fff; outline-offset: 3px; }
+
+.imagen-filtros, .imagen-acciones { position: absolute; display: flex; gap: 1.25vw; }
+/* Entre las dos barras: el centro queda libre para la cara. */
+.imagen-filtros { bottom: 12vh; left: 50%; translate: -50%; }
+.imagen-acciones { top: 5vh; right: 5vw; }
+.imagen-boton {
+  min-width: 11vw;
+  padding: 1.1rem 1.25rem;
+  font-size: 1.125rem;
+  color: #fff;
+  background: #1c1c1fe6;
+  border: 3px solid #ffffff59;
+  border-radius: 1rem;
+  transition: transform 0.15s, background-color 0.15s;
+}
+.imagen-filtros .imagen-boton { min-height: 14vh; font-size: 1.375rem; }
+.imagen-boton.apuntado, .imagen-boton:hover { transform: translateY(-0.4rem); border-color: #fff; }
+.imagen-boton[aria-pressed='true'] { color: #161618; background: #f3efe6; border-color: #fff; }

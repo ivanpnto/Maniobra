@@ -39,3 +39,11 @@ test('la otra mano no la roba, y se suelta si la mano desaparece', () => {
   paso([], 0.5);
   expect(a.activo).toBe(false);
 });
+
+test('al restablecer con la barra agarrada, no vuelve a su sitio anterior', () => {
+  const a = new Arrastre();
+  const paso = con(a);
+  paso([mano(300, true, true)], 0.5);
+  a.soltar();
+  expect(paso([mano(200, true)], 0.5)).toBe(0.5);
+});

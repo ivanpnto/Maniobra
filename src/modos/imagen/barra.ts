@@ -37,8 +37,17 @@ export class Barra {
     const nueva = this.arrastre.actualizar(manos, zona, zona.height, this.posicion);
     this.elemento.classList.toggle('apuntada', manos.some((m) => apunta(m, zona)));
     this.elemento.classList.toggle('agarrada', this.arrastre.activo);
-    if (nueva === this.posicion) return;
-    this.posicion = nueva;
+    if (nueva !== this.posicion) this.mover(nueva);
+  }
+
+  restablecer(): void {
+    // Si una mano la tiene agarrada, la devolvería a su sitio en la siguiente imagen.
+    this.arrastre.soltar();
+    this.mover(0.5);
+  }
+
+  private mover(posicion: number): void {
+    this.posicion = posicion;
     this.control.value = String(Math.round(this.valor * 100));
     this.pintar();
   }

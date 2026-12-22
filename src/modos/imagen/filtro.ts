@@ -1,9 +1,16 @@
+/** El orden coincide con los números que usa el shader; 0 es sin filtro. */
+export const EFECTOS = ['comic', 'pixelado', 'termica'] as const;
+export type Efecto = (typeof EFECTOS)[number];
+
 export interface Ajustes {
   /** De -1 a 1; 0 deja la imagen como está. */
   brillo: number;
   /** De -1 (gris) a 1; 0 deja la imagen como está. */
   saturacion: number;
+  efecto: Efecto | undefined;
 }
+
+export const ORIGINAL: Ajustes = { brillo: 0, saturacion: 0, efecto: undefined };
 
 const VERTICES = `#version 300 es
 // Un solo triángulo que cubre toda la pantalla: no hace falta enviar geometría.
@@ -15,20 +22,87 @@ void main() {
 }`;
 
 const COLOR = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 uv;
 out vec4 salida;
 uniform sampler2D imagen;
 uniform float brillo;
 uniform float saturacion;
+uniform int efecto;
+
+// El ojo ve más claro el verde que el azul: el gris no es la media de los tres canales.
+float gris(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+vec3 ajustar(vec3 color) {
+  // Potencia de 2: hasta el doble hacia arriba y hasta un octavo hacia abajo.
+  color *= exp2(brillo * (brillo > 0.0 ? 1.0 : 3.0));
+  // Aleja cada color de su gris (hasta 4 veces) o lo acerca (hasta quedarse en gris).
+  color = mix(vec3(gris(color)), color, 1.0 + saturacion * (saturacion > 0.0 ? 3.0 : 1.0));
+  return clamp(color, 0.0, 1.0);
+}
+
+vec3 leer(vec2 p) { return ajustar(texture(imagen, p).rgb); }
+
+vec3 comic(vec2 tamano) {
+  vec2 d = tamano.x / 640.0 / tamano;
+  vec3 a = leer(uv + d * vec2(-1, -1)), b = leer(uv + d * vec2(0, -1)), c = leer(uv + d * vec2(1, -1));
+  vec3 e = leer(uv + d * vec2(-1, 0)), f = leer(uv), g = leer(uv + d * vec2(1, 0));
+  vec3 h = leer(uv + d * vec2(-1, 1)), i = leer(uv + d * vec2(0, 1)), j = leer(uv + d * vec2(1, 1));
+
+  // Sobel: cuánto cambia la luz en horizontal y en vertical. Donde cambia mucho hay un borde.
+  float x = gris(c + 2.0 * g + j - a - 2.0 * e - h);
+  float y = gris(h + 2.0 * i + j - a - 2.0 * b - c);
+  float tinta = smoothstep(0.55, 1.1, length(vec2(x, y)));
+
+  // Media de los vecinos, para que el ruido de la cámara no manche los colores planos.
+  vec3 color = (a + b + c + e + f + g + h + i + j) / 9.0;
+  float luz = gris(color);
+  // Pocos niveles de luz, con un salto corto pero no instantáneo para que no parpadeen.
+  float nivel = luz * 5.0;
+  float plana = (floor(nivel) + smoothstep(0.4, 0.6, fract(nivel))) / 5.0;
+  color *= plana / max(luz, 0.02);
+  color = mix(vec3(gris(color)), color, 1.4);
+
+  // Trama de puntos de imprenta en las zonas oscuras.
+  vec2 celda = mat2(0.7071, -0.7071, 0.7071, 0.7071) * (uv * tamano) / (tamano.x / 160.0);
+  float punto = length(fract(celda) - 0.5);
+  float radio = 0.45 * (1.0 - smoothstep(0.1, 0.45, luz));
+  color *= 1.0 - 0.55 * (1.0 - smoothstep(radio - 0.08, radio + 0.08, punto)) * step(0.02, radio);
+  return mix(color, vec3(0.04), tinta);
+}
+
+vec3 pixelado(vec2 tamano) {
+  vec2 bloque = tamano.x / 72.0 / tamano;
+  vec2 esquina = floor(uv / bloque) * bloque;
+  // Media de 16 puntos del bloque: con uno solo, los cuadros parpadearían por el ruido.
+  vec3 suma = vec3(0.0);
+  for (int i = 0; i < 16; i++) {
+    suma += leer(esquina + bloque * (vec2(i % 4, i / 4) + 0.5) / 4.0);
+  }
+  return suma / 16.0;
+}
+
+// Simulada: una webcam no mide temperatura, así que lo claro se pinta como caliente.
+vec3 termica(vec2 tamano) {
+  vec2 d = tamano.x / 320.0 / tamano;
+  vec3 suma = leer(uv) * 2.0 + leer(uv + d * vec2(1, 0)) + leer(uv - d * vec2(1, 0))
+    + leer(uv + d * vec2(0, 1)) + leer(uv - d * vec2(0, 1));
+  float t = gris(suma / 6.0) * 5.0;
+  vec3 c = mix(vec3(0.02, 0.0, 0.10), vec3(0.16, 0.05, 0.60), clamp(t, 0.0, 1.0));
+  c = mix(c, vec3(0.72, 0.08, 0.60), clamp(t - 1.0, 0.0, 1.0));
+  c = mix(c, vec3(0.98, 0.35, 0.12), clamp(t - 2.0, 0.0, 1.0));
+  c = mix(c, vec3(1.00, 0.82, 0.18), clamp(t - 3.0, 0.0, 1.0));
+  return mix(c, vec3(1.0, 1.0, 0.92), clamp(t - 4.0, 0.0, 1.0));
+}
+
 void main() {
-  vec3 color = texture(imagen, uv).rgb;
-  // Potencia de 2: subir y bajar lo mismo se percibe parecido, de la mitad al doble.
-  color *= exp2(brillo);
-  // Se aleja cada color de su gris, o se acerca. El ojo ve más claro el verde que el azul:
-  // por eso el gris no es la media de los tres canales.
-  float gris = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(gris), color, 1.0 + saturacion * (saturacion > 0.0 ? 1.5 : 1.0));
+  // Los tamaños son fracciones del ancho: el efecto se ve igual con cualquier cámara.
+  vec2 tamano = vec2(textureSize(imagen, 0));
+  vec3 color;
+  if (efecto == 1) color = comic(tamano);
+  else if (efecto == 2) color = pixelado(tamano);
+  else if (efecto == 3) color = termica(tamano);
+  else color = leer(uv);
   salida = vec4(color, 1.0);
 }`;
 
@@ -37,6 +111,7 @@ export class Filtro {
   private readonly gl: WebGL2RenderingContext;
   private readonly brillo: WebGLUniformLocation | null;
   private readonly saturacion: WebGLUniformLocation | null;
+  private readonly efecto: WebGLUniformLocation | null;
 
   constructor(private readonly lienzo: HTMLCanvasElement) {
     const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false });
@@ -46,6 +121,7 @@ export class Filtro {
     gl.useProgram(programa);
     this.brillo = gl.getUniformLocation(programa, 'brillo');
     this.saturacion = gl.getUniformLocation(programa, 'saturacion');
+    this.efecto = gl.getUniformLocation(programa, 'efecto');
 
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     // El tamaño del vídeo no es potencia de 2: sin mipmaps y sin repetir la textura.
@@ -71,6 +147,7 @@ export class Filtro {
     if (gl.isContextLost()) throw new Error('La tarjeta gráfica ha dejado de responder.');
     gl.uniform1f(this.brillo, ajustes.brillo);
     gl.uniform1f(this.saturacion, ajustes.saturacion);
+    gl.uniform1i(this.efecto, ajustes.efecto ? EFECTOS.indexOf(ajustes.efecto) + 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

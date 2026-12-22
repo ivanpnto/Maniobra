@@ -18,6 +18,10 @@ export class Arrastre {
     return this.agarrada !== undefined;
   }
 
+  soltar(): void {
+    this.agarrada = undefined;
+  }
+
   /** `barra` es donde se puede agarrar; `recorrido`, los píxeles entre 0 y 1. */
   actualizar(manos: readonly Mano[], barra: Zona, recorrido: number, valor: number): number {
     const sujeta = manos.find((m) => m.id === this.agarrada?.mano);
