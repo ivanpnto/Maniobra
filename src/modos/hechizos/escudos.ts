@@ -1,0 +1,55 @@
+import type { Mano } from '../../base/manos';
+import { Invocacion } from './invocacion';
+import type { EscudoVisible } from './luz';
+import { medirPalma } from './palma';
+
+/** Velocidad máxima para considerar quieta la mano, en palmas por segundo. */
+const QUIETA = 2.5;
+/** Milisegundos que tarda el escudo en alcanzar a la mano. */
+const RETRASO = 45;
+/** Radio en palmas: lo justo para sobresalir de los dedos. */
+const RADIO = 1.7;
+
+interface Escudo extends EscudoVisible {
+  invocacion: Invocacion;
+}
+
+/** Un escudo por mano, delante de la palma. */
+export class Escudos {
+  private porMano = new Map<number, Escudo>();
+
+  actualizar(manos: readonly Mano[], aspecto: number, dt: number): readonly EscudoVisible[] {
+    for (const mano of manos) {
+      const palma = medirPalma(mano, aspecto);
+      const radio = palma.tamano * RADIO;
+      let e = this.porMano.get(mano.id);
+      if (!e) {
+        if (!palma.abierta) continue;
+        e = { ...palma, radio, carga: 0, fuerza: 0, invocacion: new Invocacion() };
+        this.porMano.set(mano.id, e);
+      }
+      const avance = 1 - Math.exp(-dt / RETRASO);
+      const dx = (palma.x - e.x) * avance;
+      const dy = (palma.y - e.y) * avance;
+      const velocidad = dt > 0 ? (Math.hypot(dx * aspecto, dy) / palma.tamano / dt) * 1000 : 0;
+      e.x += dx;
+      e.y += dy;
+      e.radio += (radio - e.radio) * avance;
+      e.angulo += giroCorto(palma.angulo - e.angulo) * avance;
+      e.invocacion.actualizar(palma.abierta, velocidad < QUIETA, dt);
+    }
+    for (const [id, e] of this.porMano) {
+      // Si la mano desaparece, el escudo se apaga donde estaba.
+      if (!manos.some((m) => m.id === id)) e.invocacion.actualizar(false, false, dt);
+      e.carga = e.invocacion.carga;
+      e.fuerza = e.invocacion.fuerza;
+      if (e.invocacion.terminado) this.porMano.delete(id);
+    }
+    return [...this.porMano.values()];
+  }
+}
+
+/** Entre -π y π: al pasar de 359° a 1°, el escudo no da la vuelta entera. */
+function giroCorto(angulo: number): number {
+  return Math.atan2(Math.sin(angulo), Math.cos(angulo));
+}

@@ -1,3 +1,5 @@
+import { Grafica } from '../../base/grafica';
+
 /** El orden coincide con los números que usa el shader; 0 es sin filtro. */
 export const EFECTOS = ['comic', 'pixelado', 'termica'] as const;
 export type Efecto = (typeof EFECTOS)[number];
@@ -21,15 +23,6 @@ export interface Marco {
 }
 
 export const ORIGINAL: Ajustes = { brillo: 0, saturacion: 0, efecto: undefined, marco: undefined };
-
-const VERTICES = `#version 300 es
-// Un solo triángulo que cubre toda la pantalla: no hace falta enviar geometría.
-out vec2 uv;
-void main() {
-  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-  uv = vec2(p.x, 1.0 - p.y);
-  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-}`;
 
 const COLOR = `#version 300 es
 precision highp float;
@@ -121,45 +114,30 @@ void main() {
 
 /** Pasa cada imagen de la cámara por la tarjeta gráfica y aplica los ajustes a cada píxel. */
 export class Filtro {
-  private readonly gl: WebGL2RenderingContext;
+  private readonly grafica: Grafica;
   private readonly brillo: WebGLUniformLocation | null;
   private readonly saturacion: WebGLUniformLocation | null;
   private readonly efecto: WebGLUniformLocation | null;
   private readonly marco: WebGLUniformLocation | null;
 
-  constructor(private readonly lienzo: HTMLCanvasElement) {
-    const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false });
-    if (!gl) throw new Error('Este navegador no tiene WebGL 2.');
-    this.gl = gl;
-    const programa = crearPrograma(gl);
+  constructor(lienzo: HTMLCanvasElement) {
+    this.grafica = new Grafica(lienzo);
+    const { gl } = this.grafica;
+    const programa = this.grafica.programa(COLOR);
     gl.useProgram(programa);
     this.brillo = gl.getUniformLocation(programa, 'brillo');
     this.saturacion = gl.getUniformLocation(programa, 'saturacion');
     this.efecto = gl.getUniformLocation(programa, 'efecto');
     this.marco = gl.getUniformLocation(programa, 'marco');
-
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    // El tamaño del vídeo no es potencia de 2: sin mipmaps y sin repetir la textura.
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  /** Sube a la gráfica la imagen actual. Es lo más caro: solo cuando la cámara da una nueva. */
   cargar(video: HTMLVideoElement): void {
-    const { gl, lienzo } = this;
-    if (lienzo.width !== video.videoWidth || lienzo.height !== video.videoHeight) {
-      lienzo.width = video.videoWidth;
-      lienzo.height = video.videoHeight;
-      gl.viewport(0, 0, lienzo.width, lienzo.height);
-    }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+    this.grafica.cargar(video);
   }
 
   dibujar(ajustes: Ajustes): void {
-    const { gl } = this;
-    // Al lanzar el error, la base cierra el modo y vuelve al menú con un aviso.
-    if (gl.isContextLost()) throw new Error('La tarjeta gráfica ha dejado de responder.');
+    const { gl } = this.grafica;
+    this.grafica.comprobar();
     gl.uniform1f(this.brillo, ajustes.brillo);
     gl.uniform1f(this.saturacion, ajustes.saturacion);
     gl.uniform1i(this.efecto, ajustes.efecto ? EFECTOS.indexOf(ajustes.efecto) + 1 : 0);
@@ -168,29 +146,7 @@ export class Filtro {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  /** El navegador limita cuántos contextos WebGL hay a la vez: se libera al salir. */
   destruir(): void {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    this.grafica.destruir();
   }
-}
-
-function crearPrograma(gl: WebGL2RenderingContext): WebGLProgram {
-  const programa = gl.createProgram();
-  for (const [tipo, codigo] of [
-    [gl.VERTEX_SHADER, VERTICES],
-    [gl.FRAGMENT_SHADER, COLOR],
-  ] as const) {
-    const shader = gl.createShader(tipo)!;
-    gl.shaderSource(shader, codigo);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      throw new Error(`Shader no válido: ${gl.getShaderInfoLog(shader)}`);
-    }
-    gl.attachShader(programa, shader);
-  }
-  gl.linkProgram(programa);
-  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) {
-    throw new Error(`Programa no válido: ${gl.getProgramInfoLog(programa)}`);
-  }
-  return programa;
 }

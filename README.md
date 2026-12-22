@@ -2,7 +2,7 @@
 
 Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
 
-**Estado:** el menú funciona. El primer modo, Imagen, está terminado: permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos.
+**Estado:** el menú funciona. El primer modo, Imagen, está terminado: permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos. El segundo, Hechizos, está en desarrollo: por ahora invoca un escudo al mostrar la palma.
 
 ## Cómo se maneja
 

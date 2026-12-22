@@ -15,7 +15,12 @@ export const CATALOGO: FichaModo[] = [
     descripcion: 'Cambia cómo te ve la cámara',
     cargar: () => import('./imagen'),
   },
-  { id: 'hechizos', nombre: 'Hechizos', descripcion: 'Lanza magia con las manos' },
+  {
+    id: 'hechizos',
+    nombre: 'Hechizos',
+    descripcion: 'Lanza magia con las manos',
+    cargar: () => import('./hechizos'),
+  },
   { id: 'malabares', nombre: 'Malabares', descripcion: 'Que no caiga la pelota' },
   { id: 'mascota', nombre: 'Mascota', descripcion: 'Acaríciala y juega con ella' },
 ];
