@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maniobra · Prueba de cámara</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/estilos.css" />
+  </head>
+  <body>
+    <main id="inicio">
+      <h1>Maniobra</h1>
+      <p>Prueba de cámara: comprueba si tu equipo sigue tus manos con fluidez.</p>
+      <p>
+        El vídeo se procesa en tu equipo y no se envía a ningún sitio. MediaPipe, la librería de
+        Google que detecta las manos, sí envía a Google
+        <a href="https://goo.gle/mediapipe-privacy" target="_blank" rel="noreferrer">métricas de rendimiento y uso</a>.
+      </p>
+      <button id="empezar" type="button">Aceptar y abrir la cámara</button>
+      <p id="estado" role="status"></p>
+    </main>
+
+    <section id="prueba" hidden>
+      <div id="escena">
+        <video id="video" playsinline muted></video>
+        <canvas id="lienzo"></canvas>
+      </div>
+      <aside>
+        <dl>
+          <div><dt>Pantalla</dt><dd id="d-pantalla">–</dd></div>
+          <div><dt>Cámara</dt><dd id="d-camara">–</dd></div>
+          <div><dt>Detección</dt><dd id="d-deteccion">–</dd></div>
+          <div><dt>Manos</dt><dd id="d-manos">–</dd></div>
+        </dl>
+        <button id="medir" type="button">Medir 30 segundos</button>
+        <pre id="resultado" hidden></pre>
+        <button id="copiar" type="button" hidden>Copiar resultado</button>
+      </aside>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

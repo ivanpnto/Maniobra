@@ -1,0 +1,57 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101418;
+  color: #eef2f5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; }
+a { color: #7fd6ff; }
+
+#inicio {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 18vh 1.5rem 2rem;
+  line-height: 1.55;
+}
+h1 { font-size: 3rem; margin: 0; }
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #7fd6ff;
+  color: #101418;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+#prueba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  min-height: 100dvh;
+}
+#escena { display: grid; place-items: center; background: #000; overflow: hidden; }
+/* Vídeo y puntos se reflejan juntos: el resto del código trabaja sin espejo. */
+#escena > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100dvh;
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+aside { padding: 1.5rem; }
+dl { margin: 0 0 1.5rem; }
+dl div { padding: 0.6rem 0; border-bottom: 1px solid #2b343c; }
+dt { color: #a9b6c0; font-size: 0.875rem; }
+dd { margin: 0; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+pre { white-space: pre-wrap; font-size: 0.8125rem; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  #prueba { grid-template-columns: 1fr; }
+  #escena > * { height: 60dvh; }
+}
