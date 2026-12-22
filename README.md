@@ -5,6 +5,8 @@
 
 Hechizos y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
 
+**[Pruébalo en tu navegador](https://ivanpnto.github.io/Maniobra/)**: necesitas un ordenador con cámara, y la primera visita descarga unos 22 MB.
+
 ![Una mano invoca un escudo; la otra enciende una llama, dispara contra el escudo y las dos estiran un rayo](docs/demo.webp)
 
 <sub>La web real, con manos y habitación generadas por ordenador en lugar de una cámara.</sub>
@@ -57,6 +59,8 @@ Abre la dirección que aparece en la terminal y acepta el aviso.
 | `npm run dev` | Arranca la web en local |
 | `npm test` | Ejecuta las pruebas |
 | `npm run build` | Comprueba los tipos y genera la web en `dist/` |
+
+Cada cambio en `main` que pasa las pruebas se publica solo en GitHub Pages.
 
 Está pensado para ordenador y probado en Windows con Edge, donde va a 60 imágenes por segundo con una GTX 1660 SUPER. En móvil no está probado. Si va a tirones, comprueba que el navegador tenga activada la aceleración por hardware: la web avisa cuando detecta que no la usa.
 

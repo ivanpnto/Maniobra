@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Hechizos y filtros de cámara que se manejan con las manos." />
+    <!-- Vista previa al compartir el enlace: exige direcciones completas. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ivanpnto.github.io/Maniobra/" />
+    <meta property="og:title" content="Maniobra" />
+    <meta property="og:description" content="Hechizos y filtros de cámara que se manejan con las manos, en el navegador." />
+    <meta property="og:image" content="https://ivanpnto.github.io/Maniobra/portada.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <title>Maniobra</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/estilos.css" />
@@ -17,6 +25,7 @@
         Google que detecta las manos, sí envía a Google
         <a href="https://goo.gle/mediapipe-privacy" target="_blank" rel="noreferrer">métricas de rendimiento y uso</a>.
       </p>
+      <p id="tactil" hidden>Maniobra está pensada para ordenador. En móvil o tableta puede ir lenta o verse mal.</p>
       <button id="empezar" type="button">Aceptar y abrir la cámara</button>
       <p id="estado" role="status"></p>
     </main>

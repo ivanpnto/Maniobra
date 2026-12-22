@@ -15,6 +15,7 @@ a { color: #ffc988; }
   padding: 18vh 1.5rem 2rem;
   line-height: 1.55;
 }
+#tactil { padding-left: 1rem; border-left: 4px solid #ffb14a; }
 h1 { font-size: 3rem; margin: 0; }
 
 button {

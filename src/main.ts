@@ -5,6 +5,8 @@ const video = $<HTMLVideoElement>('video');
 const estado = $('estado');
 const empezar = $<HTMLButtonElement>('empezar');
 
+$('tactil').hidden = !matchMedia('(pointer: coarse)').matches;
+
 empezar.addEventListener('click', async () => {
   empezar.disabled = true;
   try {
