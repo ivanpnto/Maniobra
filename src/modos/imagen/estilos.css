@@ -76,3 +76,25 @@
 .imagen-filtros .imagen-boton { min-height: 14vh; font-size: 1.375rem; }
 .imagen-boton.apuntado, .imagen-boton:hover { transform: translateY(-0.4rem); border-color: #fff; }
 .imagen-boton[aria-pressed='true'] { color: #161618; background: #f3efe6; border-color: #fff; }
+
+.imagen-marco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 4px solid #f3efe6;
+  border-radius: 0.35rem;
+  box-shadow: 0 0 0 2px #0008, inset 0 0 0 2px #0008;
+  pointer-events: none;
+}
+.imagen-marco.sujeto { border-color: #ffb14a; }
+.imagen-ayuda {
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  translate: -50%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  font-size: 1.125rem;
+  background: #1c1c1fe6;
+  border-radius: 0.75rem;
+}

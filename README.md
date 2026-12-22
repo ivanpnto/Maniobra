@@ -2,7 +2,7 @@
 
 Web para jugar y experimentar moviendo las manos ante la cámara, con un menú manejado con las manos y varios modos independientes.
 
-**Estado:** el menú funciona. El primer modo, Imagen, está en desarrollo y permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada.
+**Estado:** el menú funciona. El primer modo, Imagen, está en desarrollo y permite cambiar el brillo, la saturación y aplicar filtros de cómic, pixelado y cámara térmica simulada, a toda la imagen o solo dentro de un marco abierto con las dos manos.
 
 ## Cómo se maneja
 

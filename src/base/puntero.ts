@@ -15,6 +15,15 @@ export function aVentana(p: Punto, imagen: Medidas, ventana: Medidas): Punto {
   };
 }
 
+/** El camino contrario: de la ventana a la imagen. */
+export function aImagen(p: Punto, imagen: Medidas, ventana: Medidas): Punto {
+  const escala = Math.max(ventana.ancho / imagen.ancho, ventana.alto / imagen.alto);
+  return {
+    x: 0.5 - (p.x - ventana.ancho / 2) / (imagen.ancho * escala),
+    y: 0.5 + (p.y - ventana.alto / 2) / (imagen.alto * escala),
+  };
+}
+
 export interface Medidas {
   ancho: number;
   alto: number;

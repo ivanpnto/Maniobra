@@ -8,9 +8,19 @@ export interface Ajustes {
   /** De -1 (gris) a 1; 0 deja la imagen como está. */
   saturacion: number;
   efecto: Efecto | undefined;
+  /** Dónde se ve el efecto. Sin marco, en toda la imagen. */
+  marco: Marco | undefined;
 }
 
-export const ORIGINAL: Ajustes = { brillo: 0, saturacion: 0, efecto: undefined };
+/** Rectángulo de 0 a 1 respecto a la imagen, sin espejo. */
+export interface Marco {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export const ORIGINAL: Ajustes = { brillo: 0, saturacion: 0, efecto: undefined, marco: undefined };
 
 const VERTICES = `#version 300 es
 // Un solo triángulo que cubre toda la pantalla: no hace falta enviar geometría.
@@ -29,6 +39,7 @@ uniform sampler2D imagen;
 uniform float brillo;
 uniform float saturacion;
 uniform int efecto;
+uniform vec4 marco;
 
 // El ojo ve más claro el verde que el azul: el gris no es la media de los tres canales.
 float gris(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -99,7 +110,9 @@ void main() {
   // Los tamaños son fracciones del ancho: el efecto se ve igual con cualquier cámara.
   vec2 tamano = vec2(textureSize(imagen, 0));
   vec3 color;
-  if (efecto == 1) color = comic(tamano);
+  bool dentro = all(greaterThanEqual(uv, marco.xy)) && all(lessThanEqual(uv, marco.zw));
+  if (!dentro) color = leer(uv);
+  else if (efecto == 1) color = comic(tamano);
   else if (efecto == 2) color = pixelado(tamano);
   else if (efecto == 3) color = termica(tamano);
   else color = leer(uv);
@@ -112,6 +125,7 @@ export class Filtro {
   private readonly brillo: WebGLUniformLocation | null;
   private readonly saturacion: WebGLUniformLocation | null;
   private readonly efecto: WebGLUniformLocation | null;
+  private readonly marco: WebGLUniformLocation | null;
 
   constructor(private readonly lienzo: HTMLCanvasElement) {
     const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false });
@@ -122,6 +136,7 @@ export class Filtro {
     this.brillo = gl.getUniformLocation(programa, 'brillo');
     this.saturacion = gl.getUniformLocation(programa, 'saturacion');
     this.efecto = gl.getUniformLocation(programa, 'efecto');
+    this.marco = gl.getUniformLocation(programa, 'marco');
 
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     // El tamaño del vídeo no es potencia de 2: sin mipmaps y sin repetir la textura.
@@ -148,6 +163,8 @@ export class Filtro {
     gl.uniform1f(this.brillo, ajustes.brillo);
     gl.uniform1f(this.saturacion, ajustes.saturacion);
     gl.uniform1i(this.efecto, ajustes.efecto ? EFECTOS.indexOf(ajustes.efecto) + 1 : 0);
+    const { x0, y0, x1, y1 } = ajustes.marco ?? { x0: 0, y0: 0, x1: 1, y1: 1 };
+    gl.uniform4f(this.marco, x0, y0, x1, y1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
