@@ -1,8 +1,10 @@
 /** Milisegundos de puño antes de que asome la energía: un puño de paso no hace nada. */
-const ESPERA = 250;
+const ESPERA = 600;
 const CARGA = 900;
 /** Con esta parte de la carga ya prende; exigirla entera castigaría a quien abre pronto. */
-const MINIMO = 0.5;
+const MINIMO = 0.8;
+/** Abrir la mano pasa por posturas intermedias; quedarse más tiempo en ellas cancela la carga. */
+const A_MEDIAS = 400;
 const PRENDER = 450;
 const CONSUMIR = 550;
 /** Un fallo de detección más corto que esto no cambia nada. */
@@ -18,6 +20,7 @@ export class Llama {
   private estado: 'reposo' | 'cargando' | 'encendida' | 'consumida' = 'reposo';
   private enPuno = 0;
   private ausente = 0;
+  private aMedias = 0;
   private energia = 0;
   private fuego = 0;
 
@@ -42,15 +45,17 @@ export class Llama {
 
   actualizar(gesto: Gesto, dt: number): void {
     this.ausente = gesto === 'ausente' ? this.ausente + dt : 0;
+    this.aMedias = gesto === 'otro' ? this.aMedias + dt : 0;
     const perdida = this.ausente > GRACIA;
 
     switch (this.estado) {
       case 'reposo':
-        this.enPuno = gesto === 'puno' ? this.enPuno + dt : 0;
+        // Al fallar se vacía deprisa, no de golpe: un fallo de detección no obliga a repetir.
+        this.enPuno = Math.max(0, this.enPuno + (gesto === 'puno' ? dt : -dt * 3));
         if (this.enPuno > ESPERA) this.estado = 'cargando';
         break;
       case 'cargando':
-        if (perdida) this.estado = 'reposo';
+        if (perdida || this.aMedias > A_MEDIAS) this.estado = 'reposo';
         else if (gesto === 'suelta') {
           this.estado = this.energia >= MINIMO ? 'encendida' : 'reposo';
         }
@@ -65,7 +70,10 @@ export class Llama {
     }
     if (this.estado !== 'reposo') this.enPuno = 0;
 
-    this.energia = acercar(this.energia, this.estado === 'cargando', dt / CARGA, dt / 300);
+    // Solo carga el puño cerrado: a medio abrir, la energía se queda como está.
+    if (this.estado !== 'cargando' || gesto === 'puno') {
+      this.energia = acercar(this.energia, this.estado === 'cargando', dt / CARGA, dt / 300);
+    }
     this.fuego = acercar(this.fuego, this.estado === 'encendida', dt / PRENDER, dt / CONSUMIR);
   }
 }

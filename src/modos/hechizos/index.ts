@@ -20,7 +20,7 @@ export function crear(): Modo {
   /** Cada hechizo se explica hasta que sale por primera vez. */
   const pendientes = new Map([
     ['escudo', 'Escudo: enseña la palma abierta y mantenla quieta'],
-    ['fuego', 'Fuego: cierra el puño un segundo y ábrelo'],
+    ['fuego', 'Fuego: cierra el puño segundo y medio y ábrelo'],
     ['rayo', 'Rayo: junta pulgar e índice en las dos manos y sepáralas'],
   ]);
 

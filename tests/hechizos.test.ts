@@ -37,11 +37,13 @@ const pasar = (i: Invocacion, ms: number, gesto: boolean, quieta = true) => {
   for (let t = 0; t < ms; t += 10) i.actualizar(gesto, quieta, 10);
 };
 
-test('pide medio segundo de quietud y se apaga al perder el gesto', () => {
+test('pide un segundo de quietud y se apaga al perder el gesto', () => {
   const i = new Invocacion();
   pasar(i, 400, true);
+  expect(i.carga).toBe(0); // Una mano de paso no enseña nada.
+  pasar(i, 450, true);
   expect(i.fuerza).toBe(0);
-  expect(i.carga).toBeCloseTo(0.8);
+  expect(i.carga).toBeCloseTo(0.75);
   pasar(i, 1000, true);
   expect(i.fuerza).toBe(1);
   pasar(i, 600, false);
@@ -50,7 +52,7 @@ test('pide medio segundo de quietud y se apaga al perder el gesto', () => {
 
 test('una vez invocado aguanta el movimiento y un fallo breve de detección', () => {
   const i = new Invocacion();
-  pasar(i, 1500, true);
+  pasar(i, 2000, true);
   pasar(i, 1000, true, false);
   pasar(i, 150, false);
   pasar(i, 10, true);
@@ -64,7 +66,7 @@ test('saludar no invoca el escudo; parar la mano, sí', () => {
     visibles = e.actualizar([mano(1, { x: 0.5 + 0.1 * Math.sin(t / 95) })], 16 / 9, 16);
     expect(visibles.every((v) => v.fuerza === 0)).toBe(true);
   }
-  for (let t = 0; t < 1700; t += 16) visibles = e.actualizar([mano(1)], 16 / 9, 16);
+  for (let t = 0; t < 2200; t += 16) visibles = e.actualizar([mano(1)], 16 / 9, 16);
   expect(visibles[0]!.fuerza).toBe(1);
   for (let t = 0; t < 1000; t += 16) visibles = e.actualizar([], 16 / 9, 16);
   expect(visibles).toHaveLength(0);
@@ -81,7 +83,7 @@ const quemar = (l: Llama, ms: number, gesto: Gesto) => {
 
 test('el puño carga, al abrir prende y otro puño la consume', () => {
   const l = new Llama();
-  quemar(l, 200, 'puno');
+  quemar(l, 550, 'puno');
   expect(l.carga).toBe(0);
   quemar(l, 1100, 'puno');
   expect([l.carga, l.fuerza]).toEqual([1, 0]);
@@ -92,21 +94,32 @@ test('el puño carga, al abrir prende y otro puño la consume', () => {
   expect([l.carga, l.fuerza]).toEqual([0, 0]); // El mismo puño no vuelve a cargar.
   quemar(l, 100, 'suelta');
   expect(l.terminada).toBe(true);
-  quemar(l, 1500, 'puno');
+  quemar(l, 1600, 'puno');
   expect(l.carga).toBe(1);
 });
 
 test('abrir demasiado pronto no prende, y la llama aguanta un fallo breve', () => {
   const l = new Llama();
-  quemar(l, 500, 'puno');
+  quemar(l, 1200, 'puno');
   quemar(l, 1000, 'suelta');
   expect(l.fuerza).toBe(0);
-  quemar(l, 1500, 'puno');
+  quemar(l, 1600, 'puno');
   quemar(l, 1000, 'suelta');
   quemar(l, 150, 'ausente');
   expect(l.fuerza).toBe(1);
   quemar(l, 1000, 'ausente');
   expect(l.terminada).toBe(true);
+});
+
+test('una mano a medio cerrar no carga, y cancela lo cargado', () => {
+  const l = new Llama();
+  quemar(l, 5000, 'otro');
+  expect(l.terminada).toBe(true);
+  quemar(l, 1000, 'puno');
+  quemar(l, 1000, 'otro');
+  expect(l.carga).toBe(0);
+  quemar(l, 1000, 'suelta');
+  expect(l.fuerza).toBe(0);
 });
 
 test('una mano con fuego no invoca el escudo', () => {
@@ -121,10 +134,10 @@ test('una mano con fuego no invoca el escudo', () => {
     }
     return r;
   };
-  paso(mano(1, { dedos: 0 }), 1500);
+  paso(mano(1, { dedos: 0 }), 1700);
   expect(paso(mano(1), 3000)).toEqual({ fuego: 1, escudo: 0 });
   paso(mano(1, { dedos: 0 }), 1000);
-  expect(paso(mano(1), 2000)).toEqual({ fuego: 0, escudo: 1 });
+  expect(paso(mano(1), 2500)).toEqual({ fuego: 0, escudo: 1 });
 });
 
 /** Pellizca con las dos manos; `cambios` corrige la segunda. */

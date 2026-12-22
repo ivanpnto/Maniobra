@@ -41,7 +41,7 @@ export function medirPalma({ puntos, lado }: Mano, aspecto: number): Palma {
     tamano,
     angulo: Math.atan2(y(9) - y(0), x(9) - x(0)),
     abierta: tamano > 0 && estirados && deFrente,
-    puno: tamano > 0 && dedos.every((e) => e < 0.9),
+    puno: tamano > 0 && dedos.every((e) => e < 0.85),
     suelta: tamano > 0 && dedos.every((e) => e > 1),
   };
 }
