@@ -1,10 +1,12 @@
+import { Altavoz } from '../../base/altavoz';
+import { BotonSonido } from '../../base/boton-sonido';
+import { guardar, leer } from '../../base/memoria';
 import type { Modo } from '../../base/modo';
 import { aVentana, zonaVisible } from '../../base/puntero';
 import { Dibujo } from './dibujo';
 import { Efectos } from './efectos';
 import './estilos.css';
 import { Juego, RADIO, type Suceso } from './juego';
-import { guardar, leer } from './memoria';
 import { Sonido } from './sonido';
 
 export function crear(): Modo {
@@ -20,24 +22,16 @@ export function crear(): Modo {
   const ayuda = document.createElement('p');
   ayuda.className = 'malabares-ayuda';
   ayuda.setAttribute('role', 'status');
-  const volumen = document.createElement('button');
-  volumen.type = 'button';
-  volumen.className = 'malabares-sonido';
-  // Se mantiene, no se pellizca: al jugar se pellizca por toda la pantalla.
-  volumen.dataset.mantener = '';
-  const rotulo = document.createElement('span');
-  const indicacion = document.createElement('small');
-  indicacion.textContent = 'Mantén el índice aquí';
-  volumen.append(rotulo, indicacion);
 
-  const juego = new Juego(Math.max(0, Number(leer('record')) || 0));
+  const juego = new Juego(Math.max(0, Number(leer('malabares.record')) || 0));
   const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const efectos = new Efectos(adornos, calma);
   let guardado = juego.record;
-  let silencio = leer('silencio') === 'si';
   let video: HTMLVideoElement;
   let dibujo: Dibujo | undefined;
+  let altavoz: Altavoz | undefined;
   let sonido: Sonido | undefined;
+  let volumen: BotonSonido | undefined;
   let ultimaImagen = -1;
   let tiempo = 0;
 
@@ -53,14 +47,8 @@ export function crear(): Modo {
     else if (capturas === 0) texto = 'Lánzala hacia arriba abriendo los dedos y vuelve a cogerla';
     escribir(ayuda, texto);
     ayuda.hidden = texto === '';
-    // Solo entre rondas: jugando, una mano en alto lo pulsaría sin querer.
-    volumen.hidden = !sonido || fase !== 'espera';
+    volumen?.conManos(fase === 'espera');
   }
-
-  function rotularVolumen(): void {
-    rotulo.textContent = silencio ? 'Activar sonido' : 'Silenciar';
-  }
-  rotularVolumen();
 
   function reaccionar(s: Suceso): void {
     if (s.tipo === 'record') return sonido?.record();
@@ -106,18 +94,15 @@ export function crear(): Modo {
     iniciar(contexto) {
       video = contexto.video;
       dibujo = new Dibujo(lienzo);
+      contexto.contenedor.append(lienzo, adornos, marcador, ayuda);
       try {
-        sonido = new Sonido(silencio);
+        altavoz = new Altavoz();
+        sonido = new Sonido(altavoz);
+        volumen = new BotonSonido(altavoz);
+        contexto.contenedor.append(volumen.elemento);
       } catch (error) {
         console.warn('Sin sonido: el navegador no lo permite.', error);
       }
-      volumen.addEventListener('click', () => {
-        silencio = !silencio;
-        sonido?.silenciar(silencio);
-        guardar('silencio', silencio ? 'si' : 'no');
-        rotularVolumen();
-      });
-      contexto.contenedor.append(lienzo, adornos, marcador, ayuda, volumen);
     },
     actualizar(manos, dt) {
       tiempo += dt / 1000;
@@ -128,7 +113,7 @@ export function crear(): Modo {
       juego.sucesos.forEach(reaccionar);
       if (juego.record > guardado) {
         guardado = juego.record;
-        guardar('record', String(guardado));
+        guardar('malabares.record', String(guardado));
       }
       mostrar();
     },
@@ -142,7 +127,7 @@ export function crear(): Modo {
       efectos.dibujar();
     },
     destruir() {
-      sonido?.destruir();
+      altavoz?.destruir();
       dibujo?.destruir();
     },
   };

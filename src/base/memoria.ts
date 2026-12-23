@@ -1,8 +1,8 @@
 /**
- * Lo que el modo recuerda entre visitas. El navegador puede tener bloqueado el almacenamiento:
- * entonces se juega igual, y lo guardado dura hasta salir.
+ * Lo que la web recuerda entre visitas. El navegador puede tener bloqueado el almacenamiento:
+ * entonces todo funciona igual, y lo guardado dura hasta cerrar.
  */
-const PREFIJO = 'maniobra.malabares.';
+const PREFIJO = 'maniobra.';
 
 export function leer(clave: string): string | null {
   try {
