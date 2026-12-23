@@ -3,7 +3,7 @@
 [![Pruebas](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Hechizos, malabares y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
+Hechizos, malabares, marionetas y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
 
 **[Pruébalo en tu navegador](https://ivanpnto.github.io/Maniobra/)**: necesitas un ordenador con cámara, y la primera visita descarga unos 22 MB.
 
@@ -34,6 +34,23 @@ Pellizca la pelota para cogerla, lánzala hacia arriba abriendo los dedos y vuel
 | --- | --- | --- |
 | ![Tres pelotas de dibujo animado en el aire](docs/malabares.webp) | ![Un cartel anuncia la segunda pelota](docs/malabares-pelota.webp) | ![Confeti al batir el récord](docs/malabares-record.webp) |
 
+### Marioneta
+
+Levanta una mano abierta y un esqueleto colgará de tus dedos. Con las dos manos salen dos.
+
+| Gesto | Qué hace |
+| --- | --- |
+| **Doblar el índice o el meñique** | Levanta un brazo. |
+| **Doblar el pulgar o el anular** | Levanta una rodilla. |
+| **Cerrar el puño** | La deja caer; al abrir la mano se vuelve a levantar. |
+| **Acercar las dos marionetas con los índices doblados** | Se chocan las manos. |
+
+Cada dedo toca una nota de xilófono y los huesos suenan al chocar contra las tablas.
+
+| Función a dos manos | Choque de manos | Al cerrar el puño |
+| --- | --- | --- |
+| ![Dos esqueletos cuelgan de dos manos en un escenario con telón rojo](docs/marioneta.webp) | ![Los dos esqueletos se chocan las manos](docs/marioneta-choque.webp) | ![Un esqueleto caído sobre las tablas](docs/marioneta-caida.webp) |
+
 ### Imagen
 
 Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, pixelado o cámara térmica simulada. Al pellizcar en el aire con las dos manos y separarlas se abre un marco, y el filtro solo actúa dentro.
@@ -46,7 +63,7 @@ Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, p
 
 - **Elegir:** apunta con el índice y junta índice y pulgar.
 - **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
-- **Sonido:** Hechizos y Malabares suenan. Se silencian manteniendo el índice sobre **Silenciar**, y la web lo recuerda.
+- **Sonido:** todos los modos suenan menos Imagen. Se silencian manteniendo el índice sobre **Silenciar**, y la web lo recuerda. En Marioneta hay que señalar con los otros tres dedos cerrados, porque se juega con las manos junto al botón.
 - **Sin manos:** los menús y botones también funcionan con ratón y teclado, y `Esc` cierra el modo.
 - **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
 
@@ -103,6 +120,7 @@ flowchart LR
 - **La luz se calcula en la gráfica.** Cada hechizo es un *shader* que solo pinta su zona y se suma a la cámara oscurecida, sin librerías de gráficos.
 - **El sonido se crea por código.** No hay archivos que descargar ni licencias que revisar, y puede seguir al gesto: el rayo sube de tono al separar las manos.
 - **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
+- **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. Con hilos reales, doblar un dedo bajaría el brazo; aquí tira de él, que es lo que uno espera.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 ### Añadir un modo
