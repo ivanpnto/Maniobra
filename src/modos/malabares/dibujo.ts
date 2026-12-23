@@ -5,7 +5,7 @@ import { CUADRADO, FONDO, PELOTA } from './shaders';
 /** Radios que ocupa el cuadrado de cada pelota, con su estela. */
 const BORDE = 5;
 /** Una por pelota: roja, amarilla y azul, que se distinguen también con daltonismo. */
-const COLORES = [[0.93, 0.27, 0.2], [1, 0.78, 0.16], [0.2, 0.55, 0.95]] as const;
+export const COLORES = [[0.93, 0.27, 0.2], [1, 0.78, 0.16], [0.2, 0.55, 0.95]] as const;
 
 /** La cámara tal cual, con las pelotas encima. */
 export class Dibujo {
@@ -20,7 +20,7 @@ export class Dibujo {
     this.fondo = this.grafica.programa(FONDO);
     this.pelota = this.grafica.programa(PELOTA, CUADRADO);
     this.lugares = Object.fromEntries(
-      ['centro', 'medio', 'borde', 'color', 'estela', 'opacidad'].map((n) => [
+      ['centro', 'medio', 'borde', 'color', 'estela', 'aplaste', 'opacidad'].map((n) => [
         n,
         gl.getUniformLocation(this.pelota, n),
       ]),
@@ -37,7 +37,7 @@ export class Dibujo {
   dibujar(pelotas: readonly Pelota[], tiempo: number): void {
     this.grafica.comprobar();
     const { gl } = this.grafica;
-    const { centro, medio, borde, color, estela, opacidad } = this.lugares;
+    const { centro, medio, borde, color, estela, aplaste, opacidad } = this.lugares;
     const aspecto = this.lienzo.width / this.lienzo.height;
 
     gl.disable(gl.BLEND);
@@ -57,6 +57,8 @@ export class Dibujo {
       gl.uniform2f(centro!, x / aspecto, y);
       gl.uniform3fv(color!, COLORES[i % COLORES.length]!);
       gl.uniform2f(estela!, (p.vx * 0.1) / RADIO, (p.vy * 0.1) / RADIO);
+      // Se aplasta y rebota un par de veces antes de quedarse quieta, como si fuera de goma.
+      gl.uniform1f(aplaste!, p.golpe * p.golpe * Math.cos((1 - p.golpe) * 9) * 0.32);
       gl.uniform1f(opacidad!, espera ? 0.88 + 0.12 * Math.sin(tiempo * 4) : 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });

@@ -44,8 +44,10 @@ export class Interaccion {
       if (!('mantener' in b.dataset)) continue;
       const tiempo = activos.has(b) ? (this.mantenido.get(b) ?? 0) + dt : 0;
       const completo = tiempo >= TIEMPO_MANTENER;
-      this.mantenido.set(b, completo ? 0 : tiempo);
-      b.style.setProperty('--avance', String(Math.min(1, tiempo / TIEMPO_MANTENER)));
+      // Tras pulsarlo hay que apartar la mano: si no, un interruptor cambiaría cada segundo.
+      this.mantenido.set(b, completo ? -Infinity : tiempo);
+      const avance = Math.max(0, Math.min(1, tiempo / TIEMPO_MANTENER));
+      b.style.setProperty('--avance', String(avance));
       if (completo) pulsado = b;
     }
     // Al final: el clic puede cambiar de pantalla.

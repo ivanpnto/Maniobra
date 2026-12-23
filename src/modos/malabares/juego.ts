@@ -17,6 +17,8 @@ const RETRASO = 25;
 /** Un vuelo más corto que esto no cuenta: si no, bastaría con soltarla y volver a cogerla. */
 const VUELO_MINIMO = 350;
 const PAUSA_TRAS_CAER = 1100;
+/** Con récord dura más: da tiempo a celebrarlo. */
+const PAUSA_CON_RECORD = 2200;
 /** Capturas seguidas para que entre otra pelota. */
 export const POR_PELOTA = 10;
 export const MAXIMO = 3;
@@ -30,6 +32,8 @@ export interface Pelota extends Vector {
   estado: 'espera' | 'cogida' | 'aire';
   /** De 0 a 1: lo poco que le queda flotando a la que espera. */
   prisa: number;
+  /** De 1 a 0 tras cogerla: cuánto se nota todavía el golpe. */
+  golpe: number;
 }
 
 interface Interna extends Pelota {
@@ -39,6 +43,7 @@ interface Interna extends Pelota {
   /** Movimiento de la mano que la lleva: hace falta aunque la mano ya no se vea. */
   ultima?: Rastro;
   vuelo: number;
+  caida: boolean;
   pasado: (Vector & { t: number })[];
 }
 
@@ -50,6 +55,17 @@ interface Pellizco extends Vector {
   rastro: Rastro;
 }
 
+/** Lo que acaba de pasar, para que quien dibuja y suena reaccione sin conocer las reglas. */
+export type Suceso =
+  | (Vector & { tipo: 'coger'; pelota: number; cuenta: boolean })
+  | (Vector & { tipo: 'lanzar' | 'entrar'; pelota: number })
+  | (Vector & { tipo: 'caer'; pelota: number; primera: boolean })
+  | { tipo: 'record' }
+  | { tipo: 'fin' };
+
+/** Milisegundos que tarda la pelota en recuperar la forma. */
+const GOLPE = 260;
+
 export type Fase = 'espera' | 'jugando' | 'caida';
 
 /** Las reglas y la física. No sabe nada de la pantalla: por eso se puede probar sin ella. */
@@ -57,12 +73,16 @@ export class Juego {
   fase: Fase = 'espera';
   /** Capturas de la ronda; se conservan hasta empezar la siguiente. */
   capturas = 0;
-  /** Si la ronda actual ya ha superado a todas las anteriores. */
+  /** Si esta ronda ha batido un récord anterior. La primera de todas no bate nada. */
   superado = false;
+  /** Los de la última actualización. */
+  sucesos: Suceso[] = [];
   private lista: Interna[] = [];
   private manos = new Map<number, Pellizco>();
   private tiempo = 0;
   private pausa = 0;
+  /** El récord que había al empezar la ronda. */
+  private anterior = 0;
 
   constructor(public record = 0) {}
 
@@ -72,10 +92,13 @@ export class Juego {
 
   actualizar(manos: readonly Mano[], zona: Zona, aspecto: number, dt: number): void {
     this.tiempo += dt;
+    this.sucesos = [];
+    for (const p of this.lista) p.golpe = Math.max(0, p.golpe - dt / GOLPE);
     this.seguir(manos, aspecto, dt);
     if (this.fase === 'caida') {
       this.pausa -= dt;
       for (const p of this.lista) this.volar(p, zona, aspecto, dt);
+      this.caidas(zona);
       if (this.pausa > 0) return;
       this.fase = 'espera';
       this.lista = [];
@@ -88,11 +111,13 @@ export class Juego {
       else this.flotar(p, dt);
     }
     for (const id of this.manos.keys()) this.intentarCoger(id);
-    if (this.lista.some((p) => p.y > zona.abajo + RADIO)) return this.perder();
+    if (this.caidas(zona)) return this.perder();
 
     const tocan = Math.min(MAXIMO, 1 + Math.floor(this.capturas / POR_PELOTA));
     if (this.fase === 'jugando' && this.lista.length < tocan) {
-      this.lista.push(nueva(zona, aspecto, 0.3, PLAZO));
+      const p = nueva(zona, aspecto, 0.3, PLAZO);
+      this.lista.push(p);
+      this.sucesos.push({ tipo: 'entrar', pelota: this.lista.length - 1, x: p.x, y: p.y });
     }
   }
 
@@ -149,6 +174,7 @@ export class Juego {
     p.vx = v.x;
     p.vy = v.y;
     this.soltar(p);
+    this.sucesos.push({ tipo: 'lanzar', pelota: this.lista.indexOf(p), x: p.x, y: p.y });
   }
 
   private volar(p: Interna, zona: Zona, aspecto: number, dt: number): void {
@@ -184,26 +210,45 @@ export class Juego {
       elegida = p;
     }
     if (!elegida) return;
+    let cuenta = false;
 
     if (this.fase === 'espera') {
       this.fase = 'jugando';
       this.capturas = 0;
       this.superado = false;
+      this.anterior = this.record;
     } else if (elegida.estado === 'aire' && elegida.vuelo >= VUELO_MINIMO) {
+      cuenta = true;
       this.capturas++;
-      if (this.capturas > this.record) {
-        this.record = this.capturas;
+      this.record = Math.max(this.record, this.capturas);
+      if (!this.superado && this.anterior > 0 && this.capturas > this.anterior) {
         this.superado = true;
+        this.sucesos.push({ tipo: 'record' });
       }
     }
     m.edad = Infinity;
-    Object.assign(elegida, { estado: 'cogida', mano: id, vx: 0, vy: 0, prisa: 0 });
+    Object.assign(elegida, { estado: 'cogida', mano: id, vx: 0, vy: 0, prisa: 0, golpe: 1 });
+    const pelota = this.lista.indexOf(elegida);
+    this.sucesos.push({ tipo: 'coger', pelota, cuenta, x: m.x, y: m.y });
+  }
+
+  /** Apunta las que acaban de tocar el suelo. Cierto si hay alguna. */
+  private caidas(zona: Zona): boolean {
+    const nuevas = this.lista.filter((p) => !p.caida && p.y > zona.abajo + RADIO);
+    for (const p of nuevas) {
+      p.caida = true;
+      const primera = this.fase === 'jugando' && p === nuevas[0];
+      const pelota = this.lista.indexOf(p);
+      this.sucesos.push({ tipo: 'caer', pelota, primera, x: p.x, y: zona.abajo });
+    }
+    return nuevas.length > 0;
   }
 
   /** Se acaba la ronda: las demás pelotas caen también, y ya no se pueden coger. */
   private perder(): void {
     this.fase = 'caida';
-    this.pausa = PAUSA_TRAS_CAER;
+    this.pausa = this.superado ? PAUSA_CON_RECORD : PAUSA_TRAS_CAER;
+    this.sucesos.push({ tipo: 'fin' });
     for (const p of this.lista) if (p.estado !== 'aire') this.soltar(p);
   }
 }
@@ -217,8 +262,10 @@ function nueva(zona: Zona, aspecto: number, altura: number, plazo: number): Inte
     vy: 0,
     estado: 'espera',
     prisa: 0,
+    golpe: 0,
     plazo,
     vuelo: 0,
+    caida: false,
     pasado: [],
   };
 }

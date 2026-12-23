@@ -72,7 +72,7 @@ test('coger, lanzar y volver a coger cuenta una captura', () => {
   expect(m.pelota().estado).toBe('aire');
   m.volar(3000, () => m.pelota().vy > 0.5);
   m.coger();
-  expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: true });
+  expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: false }); // La primera vez no bate nada.
 });
 
 test('soltarla y cogerla enseguida no cuenta', () => {
@@ -182,6 +182,27 @@ function malabarista(ms: number, dt = 16) {
   }
   return { juego, maximo };
 }
+
+test('avisa una sola vez de cada cosa que pasa', () => {
+  const m = mesa(1);
+  const vistos: string[] = [];
+  const original = m.juego.actualizar.bind(m.juego);
+  m.juego.actualizar = (...datos) => {
+    original(...datos);
+    vistos.push(...m.juego.sucesos.map((s) => s.tipo));
+  };
+  m.coger();
+  for (let i = 0; i < 2; i++) {
+    m.tirar(2);
+    m.volar(3000, () => m.pelota().vy > 0.5);
+    m.coger();
+  }
+  m.tirar(1.5);
+  m.volar(4000, () => m.juego.fase === 'espera');
+  expect(vistos).toEqual([
+    'coger', 'lanzar', 'coger', 'lanzar', 'record', 'coger', 'lanzar', 'caer', 'fin',
+  ]);
+});
 
 test('entra una pelota cada diez capturas, hasta tres, y se puede seguir jugando', () => {
   const { juego, maximo } = malabarista(60000);

@@ -25,6 +25,8 @@ out vec4 salida;
 uniform vec3 color;
 // Lo recorrido en la última décima de segundo, en radios.
 uniform vec2 estela;
+// Lo que se ensancha al cogerla; negativo si se estira hacia arriba.
+uniform float aplaste;
 uniform float opacidad;
 
 float circulo(vec2 q, float radio) {
@@ -43,7 +45,7 @@ void main() {
 
   // Se alarga en la dirección en que va y adelgaza lo mismo: parece que conserva el volumen.
   vec2 rumbo = recorrido > 0.01 ? estela / recorrido : vec2(1.0, 0.0);
-  float k = 1.0 + 0.22 * smoothstep(0.5, 2.5, recorrido);
+  float k = 1.0 + 0.22 * smoothstep(0.5, 2.5, recorrido) + aplaste;
   vec2 q = vec2(dot(p, rumbo) / k, dot(p, vec2(-rumbo.y, rumbo.x)) * k);
 
   vec3 tinta = vec3(0.09, 0.08, 0.10);
