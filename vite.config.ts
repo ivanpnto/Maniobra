@@ -1,4 +1,4 @@
 import { defineConfig } from 'vite';
 
-// Rutas relativas: la web funciona igual en localhost y en una subcarpeta de GitHub Pages.
+// Relative paths: the site works the same on localhost and in a GitHub Pages subfolder.
 export default defineConfig({ base: './' });

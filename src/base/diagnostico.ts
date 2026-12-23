@@ -4,7 +4,7 @@ import { Medidor } from './medidor';
 const DURACION = 30_000;
 const NOMBRES = ['alta', 'media', 'baja'] as const;
 
-/** Panel oculto (tecla D) para comparar equipos y vigilar la fluidez. */
+/** Hidden panel (D key) to compare computers and keep an eye on the frame rate. */
 export class Diagnostico {
   private readonly enVivo = new Medidor(1000);
   private medicion: { medidor: Medidor; inicio: number } | undefined;
@@ -27,7 +27,7 @@ export class Diagnostico {
     this.copiar = panel.querySelector('.copiar')!;
     this.medir.addEventListener('click', () => this.empezar());
     this.copiar.addEventListener('click', () => this.copiarResultado());
-    // Con la pestaña oculta el navegador deja de pintar y la medición no valdría.
+    // With the tab hidden, the browser stops painting and the measurement would be useless.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.medicion) {
         this.terminar('Medición cancelada: la pestaña debe seguir visible los 30 segundos.');
@@ -108,7 +108,7 @@ export class Diagnostico {
   }
 }
 
-/** Delata si el navegador usa la gráfica integrada o dibuja por software. */
+/** Reveals whether the browser uses the integrated GPU or draws in software. */
 function nombreGrafica(): string {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl) return 'sin WebGL 2';

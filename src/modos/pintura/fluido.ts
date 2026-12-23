@@ -5,30 +5,30 @@ import {
   ACABADO, ARRASTRAR, CORREGIR, DIVERGENCIA, PRESION, REMOLINOS, ROTACION, TRAZO, VERTICES,
 } from './shaders';
 
-/** De 0 a 1. Colores opacos: donde se juntan se mezclan como la pintura, sin sumar luz. */
+/** From 0 to 1. Opaque colors: where they meet they mix like paint, without adding light. */
 const PALETA = ['#e63946', '#ff9f1c', '#ffe066', '#1fa187', '#f4f1e8'].map((hex) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
 );
 
-/** Filas de cada malla. El ojo sigue el color, no la velocidad: esta puede ser cuatro veces menor. */
+/** Rows of each grid. The eye follows color, not velocity: this one can have four times fewer. */
 const FILAS_VELOCIDAD = 180;
-/** Según la calidad: es lo que más cuesta. */
+/** By quality level: it is the costliest part. */
 const FILAS_PINTURA = [720, 540, 432] as const;
-/** Repasos de la presión. Con menos, la pintura se comprime un poco. */
+/** Pressure passes. With fewer, the paint gets slightly compressed. */
 const REPASOS = [22, 16, 12] as const;
 const REMOLINO = 9;
-/** Segundos que tarda en frenarse el movimiento. */
+/** Seconds the movement takes to slow down. */
 const FRENO = 1.6;
-/** Freno constante, en altos de imagen por segundo al cuadrado: el dibujo acaba quieto del todo. */
+/** Constant drag, in image heights per second squared: the drawing ends up completely still. */
 const CUAJO = 0.1;
-/** Altos de imagen. */
+/** Image heights. */
 const RADIO = 0.0115;
 const RADIO_EMPUJE = 0.018;
-/** Radios a los que un trazo ya no se nota: fuera de ahí no se pinta nada. */
+/** Radii beyond which a stroke is no longer visible: nothing is painted outside them. */
 const BORDE = 3;
-/** Pasos sin trazos hasta que todo se ha parado. Desde ahí no hay nada que calcular. */
+/** Steps without strokes until everything has stopped. From then on there is nothing to compute. */
 const REPOSO = 6 / PASO;
-/** Alto en píxeles de la imagen que se guarda. */
+/** Height in pixels of the saved image. */
 const ALTO_RETRATO = 1080;
 
 interface Malla {
@@ -37,7 +37,7 @@ interface Malla {
   ancho: number;
   alto: number;
 }
-/** No se puede leer y escribir la misma textura: se lee una, se escribe la otra y se cambian. */
+/** A texture cannot be read and written at once: one is read, the other written, then swapped. */
 interface Doble {
   lee: Malla;
   escribe: Malla;
@@ -47,13 +47,13 @@ interface Pasada {
   lugares: Map<string, WebGLUniformLocation | null>;
 }
 
-/** El aviso de que se va a borrar. */
+/** The warning that the drawing is about to be erased. */
 interface Gesto {
   punos: readonly Lugar[];
   avance: number;
 }
 
-/** Fluido incompresible en la gráfica: arrastra, forma remolinos y corrige la presión. */
+/** Incompressible fluid on the GPU: it carries, forms swirls and corrects the pressure. */
 export class Fluido {
   private readonly grafica: Grafica;
   private readonly gl: WebGL2RenderingContext;
@@ -89,7 +89,7 @@ export class Fluido {
     };
   }
 
-  /** Con cada imagen nueva de la cámara. Si cambia de forma, la pintura empieza de cero. */
+  /** On every new camera image. If its shape changes, the paint starts from scratch. */
   cargar(video: HTMLVideoElement, { nivel, escala }: Pick<Calidad, 'nivel' | 'escala'>): void {
     this.grafica.cargar(video, escala);
     const aspecto = video.videoWidth / video.videoHeight;
@@ -110,7 +110,7 @@ export class Fluido {
     this.auxiliar = this.malla(FILAS_VELOCIDAD, gl.R16F);
   }
 
-  /** Cambia el detalle de la pintura sin perder el dibujo. */
+  /** Changes the detail of the paint without losing the drawing. */
   private ajustar(nivel: Nivel): void {
     this.nivel = nivel;
     const antes = this.pintura;
@@ -122,7 +122,7 @@ export class Fluido {
     this.borrar(antes.escribe);
   }
 
-  /** Un paso de la simulación, siempre de la misma duración. */
+  /** One simulation step, always of the same length. */
   avanzar(trazos: readonly Trazo[], caida: number): void {
     if (!this.aspecto) return;
     this.quieto = trazos.length > 0 || caida > 0 ? 0 : this.quieto + 1;
@@ -138,7 +138,7 @@ export class Fluido {
       dt: PASO, fuerza: REMOLINO, cuajo: CUAJO,
     });
     this.pasar(p.divergencia, auxiliar, { velocidad: v.lee });
-    // Se parte de la presión del paso anterior, que ya casi vale.
+    // It starts from the pressure of the previous step, which is almost right already.
     for (let i = 0; i < REPASOS[this.nivel]; i++) {
       this.pasar(p.presion, presion, { presion: presion.lee, divergencia: auxiliar });
     }
@@ -170,7 +170,7 @@ export class Fluido {
     });
   }
 
-  /** Dibuja solo la pintura, en grande y sobre un lienzo claro, y la entrega para copiarla. */
+  /** Draws only the paint, large and on a light canvas, and hands it over to be copied. */
   retratar(copiar: (lienzo: HTMLCanvasElement) => void): void {
     const { width, height } = this.lienzo;
     this.lienzo.height = ALTO_RETRATO;
@@ -186,8 +186,8 @@ export class Fluido {
   }
 
   /**
-   * Añade una pincelada encima de lo que hay. Solo se recorre su recuadro: rehacer la malla entera
-   * por cada dedo era lo que más costaba de todo el modo.
+   * Adds a brushstroke on top of what is there. Only its rectangle is processed: redoing the whole
+   * grid for each finger was the costliest part of the entire mode.
    */
   private trazar(malla: Malla, tramo: number[], valor: number[], radio: number, fuerza: number): void {
     const { gl } = this;
@@ -219,7 +219,7 @@ export class Fluido {
     gl.useProgram(pasada.programa);
     gl.bindFramebuffer(gl.FRAMEBUFFER, malla?.destino ?? null);
     gl.viewport(0, 0, ancho, alto);
-    // La 0 es siempre el vídeo.
+    // 0 is always the video.
     Object.entries(texturas).forEach(([nombre, { textura }], i) => {
       gl.activeTexture(gl.TEXTURE1 + i);
       gl.bindTexture(gl.TEXTURE_2D, textura);

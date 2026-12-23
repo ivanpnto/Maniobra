@@ -1,4 +1,4 @@
-/** Un triángulo que cubre todo el lienzo: no hace falta enviar geometría. */
+/** A triangle that covers the whole canvas: there is no need to send geometry. */
 const PANTALLA = `#version 300 es
 out vec2 uv;
 void main() {
@@ -7,10 +7,10 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-/** Nombres con los que se presentan los navegadores que dibujan con el procesador. */
+/** Names reported by browsers that draw with the CPU. */
 const SIN_GRAFICA = /swiftshader|basic render|llvmpipe|softpipe|software/i;
 
-/** Si el navegador no usa la tarjeta gráfica y lo calcula todo con el procesador. */
+/** Whether the browser ignores the graphics card and computes everything on the CPU. */
 export function dibujaPorSoftware(): boolean {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl) return true;
@@ -20,7 +20,7 @@ export function dibujaPorSoftware(): boolean {
   return SIN_GRAFICA.test(nombre);
 }
 
-/** Texto para el usuario si los modos van a ir mal en este navegador; vacío si todo está bien. */
+/** Text for the user if the modes will run badly in this browser; empty if all is well. */
 export function avisoGrafica(): string {
   if (!document.createElement('canvas').getContext('webgl2')) {
     return 'Este navegador no puede usar WebGL 2 y los modos no se abrirán. Prueba con Edge o Chrome actualizados.';
@@ -30,7 +30,7 @@ export function avisoGrafica(): string {
     : '';
 }
 
-/** Lo que comparten los modos que dibujan con WebGL: el vídeo como textura y los shaders. */
+/** What the modes that draw with WebGL share: the video as a texture and the shaders. */
 export class Grafica {
   readonly gl: WebGL2RenderingContext;
 
@@ -39,13 +39,13 @@ export class Grafica {
     if (!gl) throw new Error('Este navegador no tiene WebGL 2.');
     this.gl = gl;
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    // El tamaño del vídeo no es potencia de 2: sin mipmaps y sin repetir la textura.
+    // The video size is not a power of 2: no mipmaps and no texture repeat.
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  /** Compila un shader de color. Sin `vertices`, cubre todo el lienzo y recibe `uv`. */
+  /** Compiles a color shader. Without `vertices`, it covers the whole canvas and receives `uv`. */
   programa(color: string, vertices = PANTALLA): WebGLProgram {
     const { gl } = this;
     const programa = gl.createProgram();
@@ -69,8 +69,8 @@ export class Grafica {
   }
 
   /**
-   * Sube a la gráfica la imagen actual. Es lo más caro: solo cuando la cámara da una nueva.
-   * `escala` reduce el lienzo, no la imagen de la cámara.
+   * Uploads the current image to the GPU. It is the costliest step: only on new camera images.
+   * `escala` shrinks the canvas, not the camera image.
    */
   cargar(video: HTMLVideoElement, escala = 1): void {
     const { gl, lienzo } = this;
@@ -84,12 +84,12 @@ export class Grafica {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
   }
 
-  /** Al lanzar el error, la base cierra el modo y vuelve al menú con un aviso. */
+  /** When this throws, the base closes the mode and returns to the menu with a notice. */
   comprobar(): void {
     if (this.gl.isContextLost()) throw new Error('La tarjeta gráfica ha dejado de responder.');
   }
 
-  /** El navegador limita cuántos contextos WebGL hay a la vez: se libera al salir. */
+  /** The browser limits how many WebGL contexts can exist at once: it is released on exit. */
   destruir(): void {
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

@@ -1,6 +1,6 @@
 /**
- * Lo que la web recuerda entre visitas. El navegador puede tener bloqueado el almacenamiento:
- * entonces todo funciona igual, y lo guardado dura hasta cerrar.
+ * What the site remembers between visits. The browser may have storage blocked:
+ * everything then works the same, and what is saved lasts until the page is closed.
  */
 const PREFIJO = 'maniobra.';
 
@@ -16,6 +16,6 @@ export function guardar(clave: string, valor: string): void {
   try {
     localStorage.setItem(PREFIJO + clave, valor);
   } catch {
-    // Nada que hacer: ver arriba.
+    // Nothing to do: see above.
   }
 }

@@ -54,7 +54,7 @@ export function crear(): Modo {
   function reaccionar(s: Suceso): void {
     if (s.tipo === 'record') return sonido?.record();
     if (s.tipo === 'fin') {
-      // El confeti espera al final: durante la ronda taparía las pelotas.
+      // The confetti waits until the end: during the round it would cover the balls.
       if (juego.superado) efectos.celebrar();
       return;
     }
@@ -84,7 +84,7 @@ export function crear(): Modo {
         sonido?.entrar();
         break;
       case 'caer':
-        // Con récord, el cartel grande es el de celebrarlo.
+        // With a record, the big sign is the one celebrating it.
         efectos.caer(lugar, radio, s.pelota, s.primera && !juego.superado);
         sonido?.caer(lado);
         break;
@@ -134,7 +134,7 @@ export function crear(): Modo {
   };
 }
 
-/** Solo si cambia: el lector de pantalla repetiría el mismo aviso en cada imagen. */
+/** Only if it changes: a screen reader would repeat the same notice on every frame. */
 function escribir(elemento: HTMLElement, texto: string): void {
   if (elemento.textContent !== texto) elemento.textContent = texto;
 }

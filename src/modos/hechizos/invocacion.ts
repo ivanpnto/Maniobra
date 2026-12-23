@@ -1,17 +1,17 @@
-/** Milisegundos con el gesto quieto antes de que se vea nada: una mano de paso no hace nada. */
+/** Milliseconds holding the gesture before anything shows: a passing hand does nothing. */
 const ESPERA = 400;
-/** Lo que tarda después en cargarse, ya a la vista. */
+/** How long it then takes to charge, already visible. */
 const CARGA = 600;
 const TOTAL = ESPERA + CARGA;
-/** Un fallo de detección más corto que esto no lo apaga. */
+/** A detection failure shorter than this does not turn it off. */
 const GRACIA = 200;
-/** El escudo se despliega por partes: necesita tiempo para que se vean. */
+/** The shield unfolds in parts: they need time to be seen. */
 const APARECER = 850;
 const DESAPARECER = 320;
 
 /**
- * Un hechizo que se mantiene mientras dure su gesto. Pide quietud para empezar, así saludar
- * no lo activa, pero una vez invocado acompaña a la mano.
+ * A spell that lasts as long as its gesture. It needs stillness to start, so that waving
+ * does not trigger it, but once summoned it follows the hand.
  */
 export class Invocacion {
   private cargado = 0;
@@ -19,12 +19,12 @@ export class Invocacion {
   private invocado = false;
   private visible = 0;
 
-  /** De 0 a 1 mientras se carga; vuelve a 0 al invocarse. */
+  /** From 0 to 1 while charging; returns to 0 when summoned. */
   get carga(): number {
     return this.invocado ? 0 : Math.max(0, this.cargado - ESPERA) / CARGA;
   }
 
-  /** De 0 a 1: cuánto se ve el hechizo. */
+  /** From 0 to 1: how visible the spell is. */
   get fuerza(): number {
     return this.visible;
   }
@@ -40,7 +40,7 @@ export class Invocacion {
     if (this.invocado) {
       this.cargado = 0;
     } else {
-      // Al fallar se vacía deprisa en vez de a cero de golpe: un temblor no obliga a repetir.
+      // On failure it drains quickly, not straight to zero: a tremor does not force a restart.
       const avance = gesto && quieta ? dt : -dt * 2;
       this.cargado = Math.min(TOTAL, Math.max(0, this.cargado + avance));
       if (this.cargado === TOTAL) {

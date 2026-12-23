@@ -6,7 +6,7 @@ import { mano } from './ayuda';
 const HD = { ancho: 1280, alto: 720 };
 const abierta = mano(0.5, 0.5, 0.9, 0.1);
 const cerrada = mano(0.5, 0.5, 0.9, 0.01);
-const dudosa = mano(0.5, 0.5, 0.9, 0.04); // Entre los dos umbrales.
+const dudosa = mano(0.5, 0.5, 0.9, 0.04); // Between both thresholds.
 
 test('el pellizco se entrega una sola vez y no parpadea en el límite', () => {
   const m = new Manos();
@@ -42,7 +42,7 @@ test('un fallo suelto de detección no suelta el pellizco', () => {
 
 test('la ventana refleja la imagen y descuenta el recorte', () => {
   expect(aVentana({ x: 0, y: 0 }, HD, HD)).toEqual({ x: 1280, y: 0 });
-  // Ventana cuadrada: se recortan 280 píxeles por cada lado de la imagen.
+  // Square window: 280 pixels are cropped on each side of the image.
   expect(aVentana({ x: 0.5, y: 1 }, HD, { ancho: 720, alto: 720 })).toEqual({ x: 360, y: 720 });
   expect(aVentana({ x: 0, y: 0 }, HD, { ancho: 720, alto: 720 }).x).toBe(1000);
 });

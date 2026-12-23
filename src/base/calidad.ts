@@ -1,24 +1,24 @@
-/** 0, toda la calidad; 2, la mínima que sigue viéndose bien. */
+/** 0 is full quality; 2, the lowest that still looks good. */
 export type Nivel = 0 | 1 | 2;
 
-/** Tamaño al que se dibuja, respecto a la cámara. */
+/** Drawing size, relative to the camera. */
 const ESCALAS = [1, 0.75, 0.6] as const;
-/** Milisegundos mínimos entre dos detecciones. El movimiento se suaviza: apenas se nota. */
+/** Minimum milliseconds between detections. Movement is smoothed, so it is barely noticeable. */
 const DESCANSOS = [0, 30, 45] as const;
-/** Por debajo de estas imágenes por segundo se nota a tirones; por encima de las otras, sobra. */
+/** Below this many frames per second it feels choppy; above the other, there is room to spare. */
 const LENTO = 45;
 const FLUIDO = 57;
-/** Milisegundos de cada medición, y lo que se ignora tras un cambio: descargas y compilaciones. */
+/** Milliseconds per measurement, and those ignored after a change: downloads and compilation. */
 const MEDIR = 1500;
 const ASENTAR = 1000;
-/** Milisegundos con fluidez de sobra antes de probar a subir. Si sale mal, se espera más. */
+/** Milliseconds running smoothly before trying to go up. If that fails, the wait gets longer. */
 const SUBIR = 12_000;
-/** Una pausa así es una pestaña oculta, no un equipo lento. */
+/** A pause this long is a hidden tab, not a slow computer. */
 const PAUSA = 1000;
-/** Lo que debe ganar la calidad mínima para que compense. */
+/** How much the lowest quality must gain to be worth it. */
 const MEJORA = 1.15;
 
-/** Vigila la fluidez y baja la calidad en los equipos que no llegan. */
+/** Watches the frame rate and lowers the quality on computers that cannot keep up. */
 export class Calidad {
   private actual: Nivel;
   private asentando = ASENTAR;
@@ -27,9 +27,9 @@ export class Calidad {
   private fluido = 0;
   private espera = SUBIR;
   private subio = false;
-  /** Imágenes por segundo que daba con toda la calidad. */
+  /** Frames per second achieved at full quality. */
   private antes = 0;
-  /** Bajar no ha servido: el límite es otro, como un navegador en modo de ahorro. */
+  /** Going down did not help: the limit is elsewhere, such as a browser in power-saving mode. */
   private inutil = false;
 
   constructor(inicial: Nivel = 0) {
@@ -48,14 +48,14 @@ export class Calidad {
     return DESCANSOS[this.nivel];
   }
 
-  /** Al cambiar de pantalla: cada modo pesa distinto y hay que volver a medir. */
+  /** On changing screens: each mode has a different cost, so it has to be measured again. */
   reiniciar(): void {
     this.inutil = false;
     this.antes = 0;
     this.empezar();
   }
 
-  /** Con cada imagen de pantalla y los milisegundos desde la anterior. */
+  /** On every screen frame, with the milliseconds since the previous one. */
   imagen(dt: number): void {
     if (dt > PAUSA) return this.empezar();
     if (this.asentando > 0) {
@@ -65,7 +65,7 @@ export class Calidad {
     this.tiempo += dt;
     this.intervalos.push(dt);
     if (this.tiempo < MEDIR) return;
-    // Sin los dos peores: un tirón suelto no dice nada del equipo.
+    // Without the two worst: a single hiccup says nothing about the computer.
     const normales = this.intervalos.sort((a, b) => a - b).slice(0, -2);
     const ritmo = (normales.length * 1000) / normales.reduce((a, b) => a + b, 0);
     this.tiempo = 0;

@@ -1,10 +1,10 @@
-/** Abre la cámara y espera a que el vídeo tenga imagen. */
+/** Opens the camera and waits until the video has an image. */
 export async function abrirCamara(video: HTMLVideoElement): Promise<void> {
-  // Fuera de HTTPS o localhost el navegador ni siquiera define mediaDevices.
+  // Outside HTTPS or localhost, the browser does not even define mediaDevices.
   if (!navigator.mediaDevices) {
     throw new Error('La cámara solo funciona desde HTTPS o localhost.');
   }
-  // 720p basta: el modelo reduce la imagen y más resolución solo añade trabajo.
+  // 720p is enough: the model shrinks the image, and more resolution only adds work.
   video.srcObject = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
@@ -26,7 +26,7 @@ export function explicarFallo(error: unknown): string {
   }
 }
 
-/** Avisa si la cámara deja de funcionar a medias: se ha desenchufado o el sistema la ha cortado. */
+/** Reports when the camera stops midway: it was unplugged or the system cut it off. */
 export function alPerderCamara(video: HTMLVideoElement, avisar: () => void): void {
   if (!(video.srcObject instanceof MediaStream)) return;
   for (const pista of video.srcObject.getVideoTracks()) pista.addEventListener('ended', avisar);

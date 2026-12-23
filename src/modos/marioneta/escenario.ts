@@ -3,17 +3,17 @@ import type { MarionetaVisible } from './marionetas';
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Cómo pasar de altos de imagen a píxeles del lienzo. */
+/** How to go from image heights to canvas pixels. */
 export interface Vista {
   ancho: number;
   alto: number;
-  /** Píxeles por alto de imagen, y dónde cae el punto (0, 0). La imagen va en espejo. */
+  /** Pixels per image height, and where point (0, 0) lands. The image is mirrored. */
   escala: number;
   x: number;
   y: number;
 }
 
-/** Algo que debe verse aunque la sala esté a oscuras. */
+/** Something that must be visible even with the room dark. */
 export interface Luz extends Punto {
   radio: number;
 }
@@ -22,24 +22,24 @@ interface Foco extends Punto {
   fuerza: number;
 }
 
-/** Distancia del suelo al borde de abajo, en altos de imagen. */
+/** Distance from the floor to the bottom edge, in image heights. */
 export const FONDO_SUELO = 0.06;
-/** Partes del ancho y del alto de la ventana que tapa el telón abierto. */
+/** Shares of the window width and height covered by the open curtain. */
 const TELON = 0.085;
 const BAMBALINA = 0.05;
-/** Milisegundos que tarda en abrirse. */
+/** Milliseconds it takes to open. */
 const APERTURA = 1500;
-/** Oscuridad con marionetas en escena y sin ellas: sin función, conviene verse la cara. */
+/** Darkness with puppets on stage and without them: with no show, it is nice to see your face. */
 const FUNCION = 0.74;
 const ESPERA = 0.42;
-/** Los focos llegan un poco tarde, como si los moviera alguien. */
+/** The spotlights arrive a little late, as if someone were moving them. */
 const RETRASO_FOCO = 180;
 const ENCENDER = 350;
 const CONOS = 8;
-/** La penumbra se calcula en pequeño: es borrosa, y así cuesta dieciséis veces menos. */
+/** The gloom is computed small: it is blurry, and this makes it sixteen times cheaper. */
 const REDUCCION = 4;
 
-/** Todo lo que rodea a las marionetas. Los decorados fijos se pintan una vez por tamaño. */
+/** Everything around the puppets. Static scenery is painted once per size. */
 export class Escenario {
   private focos = new Map<number, Foco>();
   private oscuridad = ESPERA;
@@ -49,7 +49,7 @@ export class Escenario {
   private readonly telon = document.createElement('canvas');
   private readonly bambalina = document.createElement('canvas');
 
-  /** Con `calma` el telón ya está abierto: es para quien pide menos movimiento. */
+  /** With `calma` the curtain is already open: it is for people who ask for less motion. */
   constructor(calma: boolean) {
     this.abierto = calma ? 1 : 0;
     pintarTelon(this.telon);
@@ -72,7 +72,7 @@ export class Escenario {
     }
   }
 
-  /** Detrás de las marionetas: sala a oscuras, suelo y haces de luz. `suelo`, en altos de imagen. */
+  /** Behind the puppets: dark room, floor and light beams. `suelo`, in image heights. */
   fondo(ctx: Ctx, vista: Vista, suelo: number, luces: readonly Luz[]): void {
     const { ancho, alto, escala } = vista;
     const ySuelo = vista.y + suelo * escala;
@@ -93,11 +93,11 @@ export class Escenario {
     ctx.restore();
   }
 
-  /** Delante de todo. */
+  /** In front of everything. */
   marco(ctx: Ctx, { ancho, alto }: Vista): void {
-    // Arranca y frena con suavidad, como tirado por una cuerda.
+    // It starts and stops smoothly, as if pulled by a rope.
     const t = this.abierto * this.abierto * (3 - 2 * this.abierto);
-    // Al abrirse, la misma tela ocupa menos: los pliegues se aprietan solos.
+    // As it opens, the same cloth takes less room: the folds tighten on their own.
     const tela = Math.ceil(ancho * (0.51 + (TELON - 0.51) * t));
     ctx.drawImage(this.telon, 0, 0, tela, alto);
     ctx.save();
@@ -115,7 +115,7 @@ export class Escenario {
     ctx.drawImage(this.bambalina, 0, 0);
   }
 
-  /** Una capa oscura con agujeros suaves donde hay luz. */
+  /** A dark layer with soft holes where there is light. */
   private apagar({ ancho, alto, escala, x, y }: Vista, luces: readonly Luz[]): void {
     const { penumbra } = this;
     const w = Math.ceil(ancho / REDUCCION);
@@ -139,18 +139,18 @@ export class Escenario {
     }
   }
 
-  /** Un cono de luz desde el techo y su charco en el suelo. */
+  /** A cone of light from the ceiling and its pool on the floor. */
   private haz(ctx: Ctx, vista: Vista, foco: Foco, ySuelo: number): void {
     const { ancho, escala } = vista;
     const x = vista.x - foco.x * escala;
-    // Cuelga más centrado que la marioneta: el haz entra inclinado.
+    // It hangs closer to the center than the puppet: the beam comes in at an angle.
     const lampara = ancho / 2 + (x - ancho / 2) * 0.55;
     const radio = 0.17 * escala;
     const cono = ctx.createLinearGradient(0, 0, 0, ySuelo);
     cono.addColorStop(0, `rgb(255 232 180 / ${0.22 * foco.fuerza})`);
     cono.addColorStop(1, `rgb(255 232 180 / ${0.07 * foco.fuerza})`);
     ctx.fillStyle = cono;
-    // Conos cada vez más estrechos: el borde se difumina sin tener que desenfocar.
+    // Narrower and narrower cones: the edge softens without any blurring.
     ctx.globalAlpha = 1.4 / CONOS;
     for (let i = 0; i < CONOS; i++) {
       const k = 1.05 - (i / CONOS) * 0.6;
@@ -171,7 +171,7 @@ export class Escenario {
   }
 }
 
-/** Las sombras se juntan y oscurecen cuanto más cerca del suelo está cada parte. */
+/** Shadows come together and darken the closer each part is to the floor. */
 export function dibujarSombra(ctx: Ctx, m: MarionetaVisible, suelo: number): void {
   const { pieA, pieB, cabeza, caderaA } = m.puntos;
   const altura = suelo - Math.max(pieA.y, pieB.y, cabeza.y, caderaA.y);
@@ -196,7 +196,7 @@ function halo(ctx: Ctx, x: number, y: number, radio: number, color: string, fuer
   ctx.fillRect(x - radio, y - radio, radio * 2, radio * 2);
 }
 
-/** Media embocadura con pliegues; se estira al dibujarla. */
+/** Half of the curtain with its folds; it is stretched when drawn. */
 function pintarTelon(lienzo: HTMLCanvasElement): void {
   const w = (lienzo.width = 640);
   const h = (lienzo.height = 720);
@@ -215,7 +215,7 @@ function pintarTelon(lienzo: HTMLCanvasElement): void {
   sombra.addColorStop(1, '#0008');
   ctx.fillStyle = sombra;
   ctx.fillRect(0, 0, w, h);
-  // Ribete dorado en el borde que se abre.
+  // Golden trim on the edge that opens.
   const oro = ctx.createLinearGradient(w - 34, 0, w, 0);
   oro.addColorStop(0, '#7a4d12');
   oro.addColorStop(0.5, '#ffd36b');
@@ -224,7 +224,7 @@ function pintarTelon(lienzo: HTMLCanvasElement): void {
   ctx.fillRect(w - 34, 0, 34, h);
 }
 
-/** La tela de arriba, en ondas con fleco. Es corta: las puntas de los dedos quedan justo debajo. */
+/** The top cloth, in waves with a fringe. It is short: the fingertips end up right below. */
 function pintarBambalina(lienzo: HTMLCanvasElement): void {
   const { width: w, height: h } = lienzo;
   const ctx = lienzo.getContext('2d')!;
@@ -253,7 +253,7 @@ function pintarBambalina(lienzo: HTMLCanvasElement): void {
   }
 }
 
-/** Tablas que se abren hacia el público. */
+/** Floorboards that fan out towards the audience. */
 function pintarTablas(lienzo: HTMLCanvasElement): void {
   const { width: w, height: h } = lienzo;
   const ctx = lienzo.getContext('2d')!;

@@ -3,18 +3,18 @@ import { aperturaPellizco, pellizca } from './gestos';
 import { aVentana, suavizar, type Medidas } from './puntero';
 import { Seguimiento, type Lado } from './seguimiento';
 
-/** Lo que reciben el menú y los modos. */
+/** What the menu and the modes receive. */
 export interface Mano {
   readonly id: number;
   readonly lado: Lado;
-  /** Los 21 puntos, de 0 a 1 respecto a la imagen y sin espejo. */
+  /** The 21 points, from 0 to 1 relative to the image and not mirrored. */
   readonly puntos: PuntoMano[];
-  /** Punta del índice en píxeles de la ventana, ya suavizada. */
+  /** Index fingertip in window pixels, already smoothed. */
   readonly cursor: Punto;
-  /** Punto medio entre pulgar e índice. Para arrastrar: apenas se mueve al abrir los dedos. */
+  /** Midpoint between thumb and index. For dragging: it barely moves when the fingers open. */
   readonly agarre: Punto;
   readonly pellizco: boolean;
-  /** Solo es cierto en la imagen en la que se cierra el pellizco. */
+  /** Only true in the frame in which the pinch closes. */
   readonly acabaDePellizcar: boolean;
 }
 
@@ -23,14 +23,14 @@ type Estado = { -readonly [K in keyof Mano]: Mano[K] } & {
   destinoAgarre: Punto;
 };
 
-/** Un fallo de detección más corto que esto no suelta lo que la mano tenga agarrado. */
+/** A detection failure shorter than this does not release what the hand is holding. */
 const GRACIA = 150;
 
 export class Manos {
   private readonly seguimiento = new Seguimiento();
   private estados: Estado[] = [];
 
-  /** Con cada imagen nueva de la cámara. */
+  /** On every new camera image. */
   detectadas(manos: ManoDetectada[], ahora: number, imagen: Medidas, ventana: Medidas): void {
     const aspecto = imagen.ancho / imagen.alto;
     this.estados = this.seguimiento
@@ -51,13 +51,13 @@ export class Manos {
           cursor: antes?.cursor ?? destino,
           agarre: antes?.agarre ?? destinoAgarre,
           pellizco,
-          // Una mano que aparece ya cerrada no ha elegido nada.
+          // A hand that appears already closed has not chosen anything.
           acabaDePellizcar: antes !== undefined && pellizco && !antes.pellizco,
         };
       });
   }
 
-  /** Con cada imagen de pantalla. */
+  /** On every screen frame. */
   avanzar(dt: number, altoVentana: number): readonly Mano[] {
     for (const m of this.estados) {
       m.cursor = suavizar(m.cursor, m.destino, dt, altoVentana);
@@ -66,7 +66,7 @@ export class Manos {
     return this.estados;
   }
 
-  /** Tras repartir las manos: cada pellizco nuevo se entrega una sola vez. */
+  /** After handing out the hands: each new pinch is delivered only once. */
   consumir(): void {
     for (const m of this.estados) m.acabaDePellizcar = false;
   }

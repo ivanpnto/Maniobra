@@ -2,14 +2,14 @@ import type { Punto } from './detector';
 import type { Mano } from './manos';
 
 const TIEMPO_MANTENER = 1000;
-/** Al pellizcar, el índice baja un poco: este margen evita perder el botón. */
+/** When pinching, the index finger drops a little: this margin avoids losing the button. */
 const MARGEN = 28;
 
 /**
- * Convierte manos en clics sobre botones normales de HTML:
- * - `data-pellizco`: se pulsa al pellizcar encima.
- * - `data-mantener`: se pulsa al dejar la mano encima un segundo.
- * Como el resultado es un clic, ratón y teclado funcionan sin código aparte.
+ * Turns hands into clicks on normal HTML buttons:
+ * - `data-pellizco`: pressed by pinching over it.
+ * - `data-mantener`: pressed by keeping the hand over it for one second.
+ * Since the result is a click, mouse and keyboard work without separate code.
  */
 export class Interaccion {
   private apuntados = new Map<number, HTMLButtonElement>();
@@ -44,18 +44,18 @@ export class Interaccion {
       if (!('mantener' in b.dataset)) continue;
       const tiempo = activos.has(b) ? (this.mantenido.get(b) ?? 0) + dt : 0;
       const completo = tiempo >= TIEMPO_MANTENER;
-      // Tras pulsarlo hay que apartar la mano: si no, un interruptor cambiaría cada segundo.
+      // After pressing it, the hand must move away: otherwise a toggle would change every second.
       this.mantenido.set(b, completo ? -Infinity : tiempo);
       const avance = Math.max(0, Math.min(1, tiempo / TIEMPO_MANTENER));
       b.style.setProperty('--avance', String(avance));
       if (completo) pulsado = b;
     }
-    // Al final: el clic puede cambiar de pantalla.
+    // Last of all: the click may change screens.
     pulsado?.click();
   }
 }
 
-/** Si ese punto de la ventana está sobre un botón que se pulsa dejando la mano encima. */
+/** Whether that point of the window is over a button pressed by keeping the hand on it. */
 export function sobreBoton(p: Punto): boolean {
   return [...document.querySelectorAll<HTMLElement>('button[data-mantener]')].some(
     (b) => b.checkVisibility() && dentro(b, p, MARGEN),

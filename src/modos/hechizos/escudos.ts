@@ -3,25 +3,25 @@ import { Invocacion } from './invocacion';
 import type { EscudoVisible } from './luz';
 import { medirPalma } from './palma';
 
-/** Velocidad máxima para considerar quieta la mano, en palmas por segundo. */
+/** Maximum speed at which the hand counts as still, in palms per second. */
 const QUIETA = 2.5;
-/** Milisegundos que tarda el escudo en alcanzar a la mano. */
+/** Milliseconds the shield takes to catch up with the hand. */
 const RETRASO = 45;
-/** Radio en palmas: lo justo para sobresalir de los dedos. */
+/** Radius in palms: just enough to stick out beyond the fingers. */
 const RADIO = 1.7;
 
-/** Milisegundos que vibra el escudo tras un golpe. */
+/** Milliseconds the shield vibrates after a hit. */
 const VIBRAR = 550;
 
 interface Escudo extends EscudoVisible {
   invocacion: Invocacion;
 }
 
-/** Un escudo por mano, delante de la palma. */
+/** One shield per hand, in front of the palm. */
 export class Escudos {
   private porMano = new Map<number, Escudo>();
 
-  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  /** `ocupada` tells whether a hand is already holding another spell. */
   actualizar(
     manos: readonly Mano[],
     aspecto: number,
@@ -53,7 +53,7 @@ export class Escudos {
       e.invocacion.actualizar(gesto, velocidad < QUIETA, dt);
     }
     for (const [id, e] of this.porMano) {
-      // Si la mano desaparece, el escudo se apaga donde estaba.
+      // If the hand disappears, the shield fades where it was.
       if (!manos.some((m) => m.id === id)) e.invocacion.actualizar(false, false, dt);
       e.golpe = Math.max(0, e.golpe - dt / VIBRAR);
       e.carga = e.invocacion.carga;
@@ -63,14 +63,14 @@ export class Escudos {
     return [...this.porMano.values()];
   }
 
-  /** `angulo`, de dónde llega el golpe, visto desde el centro del escudo. */
+  /** `angulo`, where the hit comes from, seen from the center of the shield. */
   golpear(id: number, angulo: number, fuerza: number): void {
     const e = this.porMano.get(id);
     if (e) Object.assign(e, { golpe: fuerza, anguloGolpe: angulo });
   }
 }
 
-/** Entre -π y π: al pasar de 359° a 1°, el escudo no da la vuelta entera. */
+/** Between -π and π: going from 359° to 1°, the shield does not spin all the way round. */
 function giroCorto(angulo: number): number {
   return Math.atan2(Math.sin(angulo), Math.cos(angulo));
 }

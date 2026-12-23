@@ -1,6 +1,6 @@
 import type { Altavoz } from './altavoz';
 
-/** El botón de silencio, al lado de Salir y con su mismo manejo. */
+/** The mute button, next to the exit button and used in the same way. */
 export class BotonSonido {
   readonly elemento = document.createElement('button');
   private readonly rotulo = document.createElement('span');
@@ -19,7 +19,7 @@ export class BotonSonido {
     this.conManos(true);
   }
 
-  /** En plena acción, una mano en alto lo pulsaría sin querer. El ratón funciona siempre. */
+  /** In full action, a raised hand would press it by accident. The mouse always works. */
   conManos(si: boolean): void {
     if (si === 'mantener' in this.elemento.dataset) return;
     if (si) this.elemento.dataset.mantener = '';

@@ -1,14 +1,14 @@
 export interface Resumen {
-  /** Imágenes por segundo que se pintan en pantalla. */
+  /** Frames per second painted on screen. */
   pantalla: number;
-  /** Imágenes nuevas por segundo que entrega la cámara y se analizan. */
+  /** New images per second delivered by the camera and analyzed. */
   camara: number;
-  /** Milisegundos por detección: media y percentil 95. */
+  /** Milliseconds per detection: mean and 95th percentile. */
   deteccionMedia: number;
   deteccionP95: number;
-  /** Hueco más largo entre dos imágenes en pantalla, en milisegundos. */
+  /** Longest gap between two frames on screen, in milliseconds. */
   peorPausa: number;
-  /** Parte de las imágenes analizadas en la que se vio alguna mano, de 0 a 1. */
+  /** Share of the analyzed images in which a hand was seen, from 0 to 1. */
   conMano: number;
 }
 
@@ -18,7 +18,7 @@ interface Deteccion {
   manos: number;
 }
 
-/** Acumula tiempos. Con `ventana`, olvida lo anterior a esos milisegundos. */
+/** Accumulates times. With `ventana`, it forgets anything older than that many milliseconds. */
 export class Medidor {
   private pintados: number[] = [];
   private detecciones: Deteccion[] = [];
@@ -56,7 +56,7 @@ export class Medidor {
   }
 }
 
-/** N instantes delimitan N - 1 intervalos. */
+/** N instants delimit N - 1 intervals. */
 function ritmo(instantes: number[]): number {
   if (instantes.length < 2) return 0;
   const duracion = instantes.at(-1)! - instantes[0]!;

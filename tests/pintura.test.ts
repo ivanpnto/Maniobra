@@ -8,7 +8,7 @@ import { Sonido } from '../src/modos/pintura/sonido';
 
 const INDICE = 8;
 
-/** Mano abierta con la muñeca abajo; `doblados` recoge esos dedos, de 0 (pulgar) a 4. */
+/** Open hand with the wrist down; `doblados` curls those fingers, from 0 (thumb) to 4. */
 function mano(x: number, y: number, doblados: number[] = [], id = 1, lado = 'derecha'): Mano {
   const puntos = Array.from({ length: 21 }, () => ({ x, y: y + 0.17, z: 0 }));
   for (let dedo = 1; dedo < 5; dedo++) {
@@ -49,7 +49,7 @@ test('con el puño cerrado el pulgar no pinta, aunque quede por fuera', () => {
   const trazos = recorrer(16, 500, (t) => [puno(0.3 + t / 4000)]);
   expect(trazos.length).toBeGreaterThan(100);
   expect(trazos.some((t) => t.pinta)).toBe(false);
-  // Al cerrar una mano que estaba pintando, también deja de hacerlo.
+  // Closing a hand that was painting also makes it stop.
   const p = new Pinceles();
   p.actualizar([mano(0.5, 0.5)], 1, 17);
   expect(p.yemas.every((y) => y.pinta)).toBe(true);
@@ -60,7 +60,7 @@ test('con el puño cerrado el pulgar no pinta, aunque quede por fuera', () => {
 test('al señalar con el pulgar apoyado en la mano solo pinta el índice', () => {
   const p = new Pinceles();
   const m = mano(0.5, 0.5, [2, 3, 4]);
-  // A media palma del nudillo del corazón.
+  // Half a palm away from the middle knuckle.
   m.puntos[4] = { ...m.puntos[9]!, x: m.puntos[9]!.x + 0.085 };
   p.actualizar([m], 1, 17);
   expect(p.yemas.map((y) => y.pinta)).toEqual([false, true, false, false, false]);
@@ -72,7 +72,7 @@ test('el temblor de un dedo a medio doblar no corta el trazo', () => {
   let antes = true;
   for (let i = 0; i < 100; i++) {
     const m = mano(0.5, 0.5);
-    // De la muñeca a la articulación hay 0,25: la punta oscila entre 0,9 y 0,96 veces esa distancia.
+    // The joint is 0.25 from the wrist: the tip ranges from 0.9 to 0.96 times that distance.
     m.puntos[INDICE]!.y = 0.67 - 0.25 * (i % 2 ? 0.9 : 0.96);
     p.actualizar([m], 1, 17);
     const { pinta } = p.yemas[1]!;
@@ -115,7 +115,7 @@ test('las dos manos no repiten color en el mismo dedo', () => {
 });
 
 const CERRADA = [0, 1, 2, 3, 4];
-/** Cuenta los borrados: cada elemento es lo que se ve durante unos milisegundos. */
+/** Counts the erasures: each item is what is seen for a few milliseconds. */
 function borrados(...escenas: [ms: number, ...manos: Mano[]][]): number {
   const p = new Pinceles();
   const b = new Borrador();

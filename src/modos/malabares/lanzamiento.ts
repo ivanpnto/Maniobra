@@ -1,36 +1,36 @@
-/** Todo el modo mide distancias en altos de imagen y velocidades en altos por segundo. */
+/** The whole mode measures distances in image heights and speeds in heights per second. */
 export interface Vector {
   x: number;
   y: number;
 }
 
-/** Unas seis veces menos que la real: hacen falta tiempo y margen para volver a cogerla. */
+/** About six times weaker than the real one: catching it again takes time and margin. */
 export const GRAVEDAD = 2.2;
 /**
- * Cuánto del movimiento se mira al soltar. Mucha gente sube la mano, la para y abre los dedos, y
- * la cámara aún tarda en verlos abiertos.
+ * How much of the movement is considered on release. Many people raise the hand, stop it and open
+ * the fingers, and the camera still takes a while to see them open.
  */
 const MEMORIA = 300;
-/** Lo que sube como poco cualquier lanzamiento: abrir los dedos siempre es lanzar, no dejar caer. */
+/** The least any throw rises: opening the fingers is always throwing, not dropping. */
 const SUBIDA_MINIMA = 0.24;
-/** La velocidad se mide entre dos posiciones separadas al menos esto: más juntas, manda el temblor. */
+/** Speed is measured between positions at least this far apart: any closer, tremor dominates. */
 const SEPARACION = 40;
 const LATERAL_MAXIMA = 1.1;
 const SUBIENDO = 0.8;
 
-/** Las últimas posiciones de una mano, para saber con qué velocidad lanza. */
+/** The latest positions of a hand, to know how fast it throws. */
 export class Rastro {
   private muestras: (Vector & { t: number })[] = [];
 
-  /** `t`, en milisegundos. */
+  /** `t`, in milliseconds. */
   anotar(x: number, y: number, t: number): void {
     this.muestras.push({ x, y, t });
     this.muestras = this.muestras.filter((m) => t - m.t <= MEMORIA);
   }
 
   /**
-   * El momento en que la mano subía más deprisa. No vale el último: al detectar que los dedos
-   * se han abierto, la mano ya está frenando y todos los lanzamientos saldrían flojos.
+   * The moment when the hand was rising fastest. The last one is no good: by the time the fingers
+   * are seen open, the hand is already slowing down and every throw would come out weak.
    */
   velocidad(): Vector {
     let mejor: Vector | undefined;
@@ -41,7 +41,7 @@ export class Rastro {
     return mejor ?? { x: 0, y: 0 };
   }
 
-  /** Si la última vez que se la vio iba hacia arriba con ganas: eso ya es un lanzamiento. */
+  /** Whether it was clearly going up when last seen: that already is a throw. */
   get subiendo(): boolean {
     const v = this.en(this.muestras.length - 1);
     return v !== undefined && v.y < -SUBIENDO;
@@ -58,17 +58,17 @@ export class Rastro {
 }
 
 /**
- * Convierte la velocidad de la mano en la de la pelota. Un gesto suave se respeta casi igual y
- * uno fuerte se frena, de modo que la pelota no se va por arriba. `subida` es el hueco que queda.
+ * Turns the speed of the hand into that of the ball. A gentle gesture is kept almost as is and
+ * a strong one is slowed, so the ball does not leave through the top. `subida` is the room left.
  */
 export function lanzar(mano: Vector, subida: number): Vector {
-  // Con la mano casi arriba del todo asoma un poco por el borde, pero da tiempo a cogerla.
+  // With the hand almost at the top it peeks over the edge, but there is time to catch it.
   const maxima = Math.sqrt(2 * GRAVEDAD * Math.max(0.12, subida));
   const minima = Math.min(maxima, Math.sqrt(2 * GRAVEDAD * SUBIDA_MINIMA));
   const gesto = Math.max(0, -mano.y);
   const fuerza = maxima * Math.tanh((gesto * 0.8) / maxima);
-  // De lado se frena lo mismo, para que salga en la dirección del gesto. El impulso mínimo es solo
-  // hacia arriba: si también empujara de lado, un temblor la mandaría lejos.
+  // Sideways it slows by the same amount, to follow the direction of the gesture. The minimum push
+  // is only upwards: if it also pushed sideways, a tremor would send it far away.
   const lateral = gesto > 0 ? fuerza / gesto : 0.5;
   return { x: limitar(mano.x * lateral), y: -Math.max(minima, fuerza) };
 }

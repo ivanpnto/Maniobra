@@ -1,20 +1,20 @@
 import { Grafica } from '../../base/grafica';
 
-/** El orden coincide con los números que usa el shader; 0 es sin filtro. */
+/** The order matches the numbers used by the shader; 0 is no filter. */
 export const EFECTOS = ['comic', 'pixelado', 'termica'] as const;
 export type Efecto = (typeof EFECTOS)[number];
 
 export interface Ajustes {
-  /** De -1 a 1; 0 deja la imagen como está. */
+  /** From -1 to 1; 0 leaves the image as it is. */
   brillo: number;
-  /** De -1 (gris) a 1; 0 deja la imagen como está. */
+  /** From -1 (gray) to 1; 0 leaves the image as it is. */
   saturacion: number;
   efecto: Efecto | undefined;
-  /** Dónde se ve el efecto. Sin marco, en toda la imagen. */
+  /** Where the effect is seen. Without a frame, over the whole image. */
   marco: Marco | undefined;
 }
 
-/** Rectángulo de 0 a 1 respecto a la imagen, sin espejo. */
+/** Rectangle from 0 to 1 relative to the image, not mirrored. */
 export interface Marco {
   x0: number;
   y0: number;
@@ -34,13 +34,13 @@ uniform float saturacion;
 uniform int efecto;
 uniform vec4 marco;
 
-// El ojo ve más claro el verde que el azul: el gris no es la media de los tres canales.
+// The eye sees green as brighter than blue: gray is not the mean of the three channels.
 float gris(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 vec3 ajustar(vec3 color) {
-  // Potencia de 2: hasta el doble hacia arriba y hasta un octavo hacia abajo.
+  // Power of 2: up to double upwards and down to an eighth downwards.
   color *= exp2(brillo * (brillo > 0.0 ? 1.0 : 3.0));
-  // Aleja cada color de su gris (hasta 4 veces) o lo acerca (hasta quedarse en gris).
+  // Moves each color away from its gray (up to 4 times) or towards it (until fully gray).
   color = mix(vec3(gris(color)), color, 1.0 + saturacion * (saturacion > 0.0 ? 3.0 : 1.0));
   return clamp(color, 0.0, 1.0);
 }
@@ -53,21 +53,21 @@ vec3 comic(vec2 tamano) {
   vec3 e = leer(uv + d * vec2(-1, 0)), f = leer(uv), g = leer(uv + d * vec2(1, 0));
   vec3 h = leer(uv + d * vec2(-1, 1)), i = leer(uv + d * vec2(0, 1)), j = leer(uv + d * vec2(1, 1));
 
-  // Sobel: cuánto cambia la luz en horizontal y en vertical. Donde cambia mucho hay un borde.
+  // Sobel: how much light changes horizontally and vertically. A big change means an edge.
   float x = gris(c + 2.0 * g + j - a - 2.0 * e - h);
   float y = gris(h + 2.0 * i + j - a - 2.0 * b - c);
   float tinta = smoothstep(0.55, 1.1, length(vec2(x, y)));
 
-  // Media de los vecinos, para que el ruido de la cámara no manche los colores planos.
+  // Mean of the neighbors, so that camera noise does not stain the flat colors.
   vec3 color = (a + b + c + e + f + g + h + i + j) / 9.0;
   float luz = gris(color);
-  // Pocos niveles de luz, con un salto corto pero no instantáneo para que no parpadeen.
+  // Few light levels, with a short but not instant step so that they do not flicker.
   float nivel = luz * 5.0;
   float plana = (floor(nivel) + smoothstep(0.4, 0.6, fract(nivel))) / 5.0;
   color *= plana / max(luz, 0.02);
   color = mix(vec3(gris(color)), color, 1.4);
 
-  // Trama de puntos de imprenta en las zonas oscuras.
+  // Halftone print dots in the dark areas.
   vec2 celda = mat2(0.7071, -0.7071, 0.7071, 0.7071) * (uv * tamano) / (tamano.x / 160.0);
   float punto = length(fract(celda) - 0.5);
   float radio = 0.45 * (1.0 - smoothstep(0.1, 0.45, luz));
@@ -78,7 +78,7 @@ vec3 comic(vec2 tamano) {
 vec3 pixelado(vec2 tamano) {
   vec2 bloque = tamano.x / 72.0 / tamano;
   vec2 esquina = floor(uv / bloque) * bloque;
-  // Media de 16 puntos del bloque: con uno solo, los cuadros parpadearían por el ruido.
+  // Mean of 16 points of the block: with just one, the squares would flicker with the noise.
   vec3 suma = vec3(0.0);
   for (int i = 0; i < 16; i++) {
     suma += leer(esquina + bloque * (vec2(i % 4, i / 4) + 0.5) / 4.0);
@@ -86,7 +86,7 @@ vec3 pixelado(vec2 tamano) {
   return suma / 16.0;
 }
 
-// Simulada: una webcam no mide temperatura, así que lo claro se pinta como caliente.
+// Simulated: a webcam does not measure temperature, so bright areas are painted as hot.
 vec3 termica(vec2 tamano) {
   vec2 d = tamano.x / 320.0 / tamano;
   vec3 suma = leer(uv) * 2.0 + leer(uv + d * vec2(1, 0)) + leer(uv - d * vec2(1, 0))
@@ -100,7 +100,7 @@ vec3 termica(vec2 tamano) {
 }
 
 void main() {
-  // Los tamaños son fracciones del ancho: el efecto se ve igual con cualquier cámara.
+  // Sizes are fractions of the width: the effect looks the same with any camera.
   vec2 tamano = vec2(textureSize(imagen, 0));
   vec3 color;
   bool dentro = all(greaterThanEqual(uv, marco.xy)) && all(lessThanEqual(uv, marco.zw));
@@ -112,7 +112,7 @@ void main() {
   salida = vec4(color, 1.0);
 }`;
 
-/** Pasa cada imagen de la cámara por la tarjeta gráfica y aplica los ajustes a cada píxel. */
+/** Runs each camera image through the GPU and applies the adjustments to every pixel. */
 export class Filtro {
   private readonly grafica: Grafica;
   private readonly brillo: WebGLUniformLocation | null;

@@ -2,52 +2,52 @@ import type { Mano } from '../../base/manos';
 import { Cuerpo, REPOSO, type Golpe, type Hilo, type Parte, type Punto } from './cuerpo';
 import { medirTirones, type Dedo, type Tirones } from './hilos';
 
-/** Milisegundos de mano visible antes de sacar un muñeco: pasar por delante no saca ninguno. */
+/** Milliseconds a hand must be visible to bring out a puppet: just passing by does not. */
 const APARECER = 250;
-/** Para la segunda se pide más: suele ser la otra mano, que solo asoma, o un error del detector. */
+/** The second needs longer: it is often the other hand just peeking in, or a detector error. */
 const APARECER_SEGUNDA = 700;
-/** Un fallo de detección más corto que esto no suelta los hilos. */
+/** A detection failure shorter than this does not release the strings. */
 const GRACIA = 700;
-/** Si la mano vuelve a esta distancia, en altos de imagen, sigue como si nada. */
+/** If the hand comes back within this distance, in image heights, it carries on as if nothing. */
 const CERCA = 0.35;
-/** Dos manos más juntas que esto, en palmas, son la misma detectada dos veces. */
+/** Two hands closer than this, in palms, are the same one detected twice. */
 const REPETIDA = 0.8;
-/** Sin mano, se queda en el suelo este tiempo antes de irse. */
+/** Without a hand, it stays on the floor for this long before leaving. */
 const ESPERA = 2500;
 const FUNDIDO = 300;
-/** Milisegundos que tarda en seguir a la mano: filtra el temblor sin que se note el retraso. */
+/** Milliseconds it takes to follow the hand: filters the tremor without a noticeable delay. */
 const RETRASO = 45;
 const RETRASO_DEDOS = 45;
-/** Altos de imagen por segundo. Más deprisa es un salto del detector, y daría un latigazo. */
+/** Image heights per second. Any faster is a detector jump, and would cause a whiplash. */
 const VELOCIDAD = 4;
-/** Con los cuatro dedos por encima, la mano suelta el muñeco; por debajo, lo recoge. */
+/** With all four fingers above this, the hand drops the puppet; below it, it picks it up. */
 const SOLTAR = 0.85;
 const RECOGER = 0.6;
-/** Milisegundos con el puño cerrado: un parpadeo del detector no la tira. */
+/** Milliseconds with the fist closed: a detector flicker does not drop it. */
 const CERRAR = 100;
-/** Milisegundos que tardan los hilos en levantarlo del suelo. */
+/** Milliseconds the strings take to lift it off the floor. */
 const RECOGIDA = 1400;
-/** Hilo que da la mano al soltar, en altos de imagen. */
+/** String let out by the hand on release, in image heights. */
 const SUELTO = 0.8;
 
 /**
- * Lo que hay que mover la punta del dedo, en palmas, para subir o bajar el brazo del todo. Menos
- * sería más tenso, pero el temblor de la mano se notaría.
+ * How far the fingertip must move, in palms, to fully raise or lower the arm. Less would be
+ * tauter, but the tremor of the hand would show.
  */
 const RECORRIDO = 0.4;
 /**
- * Parte del recorrido que no tira del brazo. Una mano relajada no baja el dedo del todo: sin este
- * margen, los brazos se quedarían a medio subir.
+ * Part of the travel that does not pull the arm. A relaxed hand does not lower the finger all
+ * the way: without this margin, the arms would stay half raised.
  */
 const DESCANSO = 0.35;
 
 /**
- * Dónde cuelga cada hilo en la cruceta, y cuánto sube y se abre hacia fuera al tirar de él. Sin
- * abrirse, la mano del muñeco acabaría escondida detrás de su cabeza.
+ * Where each string hangs on the crossbar, and how much it rises and spreads out when pulled.
+ * Without spreading, the puppet's hand would end up hidden behind its head.
  */
 const HILOS: { dedo: Dedo; parte: Parte; x: number; alza: number; abre: number }[] = [
   { dedo: 'corazon', parte: 'cabeza', x: 0, alza: 0, abre: 0 },
-  // Como en las de verdad, los hombros también cuelgan: el tronco sigue la inclinación de la mano.
+  // As in real ones, the shoulders hang too: the torso follows the tilt of the hand.
   { dedo: 'corazon', parte: 'hombroA', x: 0.038, alza: 0, abre: 0 },
   { dedo: 'corazon', parte: 'hombroB', x: -0.038, alza: 0, abre: 0 },
   { dedo: 'indice', parte: 'manoA', x: 0.1, alza: 0.2, abre: 0.09 },
@@ -55,7 +55,7 @@ const HILOS: { dedo: Dedo; parte: Parte; x: number; alza: number; abre: number }
   { dedo: 'pulgar', parte: 'rodillaA', x: 0.05, alza: 0.1, abre: 0.05 },
   { dedo: 'anular', parte: 'rodillaB', x: -0.05, alza: 0.1, abre: -0.05 },
 ];
-/** En una mano con el índice al otro lado, cada dedo lleva la parte que le queda debajo. */
+/** In a hand with the index on the other side, each finger takes the part that is below it. */
 const CRUCE: Record<Dedo, Dedo> = {
   pulgar: 'anular', indice: 'menique', corazon: 'corazon', anular: 'pulgar', menique: 'indice',
 };
@@ -63,7 +63,7 @@ const CRUCE: Record<Dedo, Dedo> = {
 export interface HiloVisible {
   desde: Punto;
   hasta: Punto;
-  /** Cuánto cuelga, en altos de imagen: 0 si está tenso. */
+  /** How much it sags, in image heights: 0 if taut. */
   comba: number;
 }
 
@@ -72,37 +72,37 @@ export interface MarionetaVisible {
   puntos: Record<Parte, Punto>;
   hilos: HiloVisible[];
   opacidad: number;
-  /** Cuál de los atuendos lleva: dos a la vez nunca repiten. */
+  /** Which outfit it wears: two at once never repeat. */
   traje: number;
-  /** De 0, cerrada, a 1, abierta: se abre con la velocidad de la cabeza. */
+  /** From 0, closed, to 1, open: it opens with the speed of the head. */
   boca: number;
-  /** La mano la ha dejado caer. */
+  /** The hand has dropped it. */
   suelta: boolean;
-  /** Lo que acaba de pasar, para el sonido: dedos que tiran, choques y si empieza a levantarse. */
+  /** What has just happened, for the sound: pulling fingers, impacts and starting to rise. */
   notas: Dedo[];
   golpes: readonly Golpe[];
   recogida: boolean;
-  /** De 0 a 1: lo deprisa que se mueven manos y pies respecto al tronco. */
+  /** From 0 to 1: how fast hands and feet move relative to the torso. */
   agitacion: number;
 }
 
 interface Marioneta {
   id: number;
-  /** La mano que la lleva, o la última que la llevó. */
+  /** The hand that carries it, or the last one that did. */
   dueno: number;
   cruzada: boolean;
-  /** De 0 a 1, lo que tira cada dedo de su hilo. */
+  /** From 0 to 1, how much each finger pulls its string. */
   tiron: Record<Dedo, number>;
-  /** Altura del dedo con el brazo bajado. Se desplaza con la mano: vale cualquier postura. */
+  /** Finger height with the arm lowered. It shifts with the hand: any posture works. */
   base: { indice: number; menique: number };
   cierre: number;
   cuerpo: Cuerpo;
   mano: Tirones;
   hilos: Hilo[];
   lado: 1 | -1;
-  /** De 0, recién suelta, a 1, con los hilos en su sitio. */
+  /** From 0, just dropped, to 1, with the strings in place. */
   recogido: number;
-  /** Hilo de más que había al empezar a recogerla. */
+  /** Extra string there was when it started to be picked up. */
   flojos: number[];
   suelta: boolean;
   perdida: number;
@@ -114,7 +114,7 @@ interface Marioneta {
   recogida: boolean;
 }
 
-/** Una marioneta por mano. Mide en altos de imagen, sin espejo. */
+/** One puppet per hand. Measured in image heights, not mirrored. */
 export class Marionetas {
   private lista: Marioneta[] = [];
   private siguienteId = 1;
@@ -150,7 +150,7 @@ export class Marionetas {
         m.recogida = false;
         m.flojos.fill(SUELTO);
       } else {
-        // Recoge desde lo que cuelga de verdad: si no, no pasaría nada y luego daría un tirón.
+        // It reels in from the actual slack: otherwise nothing would happen and then it would jerk.
         m.recogida = m.recogido === 0;
         if (m.recogida) {
           m.flojos = colgar(m).map((h, i) => sobra(m, h, i));
@@ -173,8 +173,8 @@ export class Marionetas {
   }
 
   /**
-   * El detector pierde la mano y la vuelve a ver con otro número. Antes de sacar un muñeco nuevo,
-   * la mano recupera el que se quedó sin dueño: nunca hay más muñecos que manos.
+   * The detector loses the hand and sees it again under another number. Before bringing out a new
+   * puppet, the hand recovers the one left without an owner: never more puppets than hands.
    */
   private repartir(
     manos: { id: number; lectura: Tirones }[],
@@ -194,7 +194,7 @@ export class Marionetas {
         huerfana.dueno = id;
         huerfana.perdida = 0;
         if (huerfana.cruzada !== (lectura.lado !== huerfana.lado)) cruzar(huerfana);
-        // En el suelo los hilos están flojos: puede cambiar de mano de golpe sin dar un tirón.
+        // On the floor the strings are loose: it can suddenly change hands without a jerk.
         if (huerfana.suelta) huerfana.mano = lectura;
       } else if (!huerfana && lista && (this.lista.length === 0 || tiempo >= APARECER_SEGUNDA)) {
         const traje = this.lista.some((m) => m.traje === 0) ? 1 : 0;
@@ -209,7 +209,7 @@ export class Marionetas {
   }
 }
 
-/** Cambia los dedos de sitio sin mover el muñeco: cada parte sigue con el tirón que tenía. */
+/** Moves the fingers around without moving the puppet: each part keeps the pull it had. */
 function cruzar(m: Marioneta): void {
   const { dedos, alturas } = m.mano;
   m.cruzada = !m.cruzada;
@@ -234,7 +234,7 @@ function nueva(id: number, dueno: number, mano: Tirones, traje: number): Marione
     base: { ...mano.alturas },
     cierre: 0,
     cuerpo: new Cuerpo(mano.x, mano.y + bajada(mano), mano.lado),
-    // Sale derecha y luego se inclina con la mano: de golpe, los hilos la lanzarían.
+    // It comes out upright and then tilts with the hand: all at once, the strings would fling it.
     mano: { ...mano, giro: 0 },
     hilos: [],
     lado: mano.lado,
@@ -252,9 +252,9 @@ function nueva(id: number, dueno: number, mano: Tirones, traje: number): Marione
 }
 
 /**
- * Levantar el índice o el meñique levanta su brazo. La base baja con el dedo y sube con él cuando
- * ya ha llegado al tope, así que siempre basta con moverlo un poco desde donde esté. Las rodillas
- * van al revés, doblando pulgar y anular: con la mano abierta debe quedarse de pie.
+ * Raising the index or little finger raises its arm. The base drops with the finger and rises
+ * with it once the limit is reached, so a small movement is always enough from wherever it is.
+ * Knees work the other way, by bending thumb and ring finger: an open hand must leave it standing.
  */
 function tirar({ mano, base, tiron, recogido }: Marioneta): void {
   for (const dedo of ['indice', 'menique'] as const) {
@@ -269,7 +269,7 @@ function tirar({ mano, base, tiron, recogido }: Marioneta): void {
   tiron.anular = mano.dedos.anular;
 }
 
-/** Dedos que acaban de tirar. Para repetir la nota hay que aflojarlos. */
+/** Fingers that have just pulled. To repeat the note they must be loosened. */
 function pulsar({ tiron, tirando, recogido }: Marioneta): Dedo[] {
   const notas: Dedo[] = [];
   for (const { dedo, alza } of HILOS) {
@@ -282,7 +282,7 @@ function pulsar({ tiron, tirando, recogido }: Marioneta): Dedo[] {
   return notas;
 }
 
-/** Del centro de la mano a la cabeza: por debajo de la muñeca, a cualquier distancia. */
+/** From the center of the hand to the head: below the wrist, at any distance. */
 function bajada({ tamano }: Tirones): number {
   return Math.max(0.13, Math.min(0.3, tamano * 1.1));
 }
@@ -309,8 +309,8 @@ function seguir(m: Tirones, lectura: Tirones, dt: number): void {
 }
 
 /**
- * Los hilos salen de una cruceta imaginaria que gira con la mano, no de las puntas: así un
- * movimiento pequeño del dedo mueve el brazo entero y el temblor no llega al muñeco.
+ * The strings hang from an imaginary crossbar that turns with the hand, not from the fingertips:
+ * a small finger movement moves the whole arm, and the tremor does not reach the puppet.
  */
 function colgar({ mano, lado, recogido, flojos, tiron, cruzada }: Marioneta): Hilo[] {
   const cae = bajada(mano);
@@ -321,9 +321,9 @@ function colgar({ mano, lado, recogido, flojos, tiron, cruzada }: Marioneta): Hi
     const tira = tiron[cruzada ? CRUCE[dedo] : dedo];
     const largo = Math.hypot(Math.abs(x) - Math.abs(reposo.x), cae + reposo.y);
     const tenso = largo - alza * tira;
-    // Primero sube el tronco: si tirasen antes los pies, quedaría colgando boca abajo.
+    // The torso rises first: if the feet pulled earlier, it would end up hanging upside down.
     const t = Math.max(0, Math.min(1, alza ? recogido * 2 - 1 : recogido * 2));
-    // Frena más despacio que la gravedad: si no, el muñeco saldría lanzado al llegar arriba.
+    // It slows down more gently than gravity: otherwise the puppet would be flung up at the top.
     const flojo = flojos[i]! * (1 - t) ** 2;
     const fuera = (x + abre * tira) * lado;
     return {
@@ -335,7 +335,7 @@ function colgar({ mano, lado, recogido, flojos, tiron, cruzada }: Marioneta): Hi
   });
 }
 
-/** Lo que le falta a un hilo sin holgura para llegar a su parte. */
+/** What a string without slack is missing to reach its part. */
 function sobra(m: Marioneta, hilo: Hilo, i: number): number {
   const p = m.cuerpo.puntos[hilo.parte];
   return Math.max(0, Math.hypot(p.x - hilo.x, p.y - hilo.y) - (hilo.largo - m.flojos[i]!));

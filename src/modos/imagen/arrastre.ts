@@ -7,10 +7,10 @@ export interface Zona {
   bottom: number;
 }
 
-/** Margen alrededor de la barra: con la mano en el aire no se apunta con precisión. */
+/** Margin around the slider: with the hand in the air you cannot aim precisely. */
 const MARGEN = 32;
 
-/** Arrastre vertical con el pellizco, sobre un valor de 0 (abajo) a 1 (arriba). */
+/** Vertical dragging with a pinch, over a value from 0 (bottom) to 1 (top). */
 export class Arrastre {
   private agarrada: { mano: number; y: number; valor: number } | undefined;
 
@@ -22,7 +22,7 @@ export class Arrastre {
     this.agarrada = undefined;
   }
 
-  /** `barra` es donde se puede agarrar; `recorrido`, los píxeles entre 0 y 1. */
+  /** `barra` is where it can be grabbed; `recorrido`, the pixels between 0 and 1. */
   actualizar(manos: readonly Mano[], barra: Zona, recorrido: number, valor: number): number {
     const sujeta = manos.find((m) => m.id === this.agarrada?.mano);
     if (!sujeta?.pellizco) this.agarrada = undefined;
@@ -33,7 +33,7 @@ export class Arrastre {
       this.agarrada = { mano: nueva.id, y: nueva.agarre.y, valor };
       return valor;
     }
-    // Se suma lo que se ha movido la mano, así la barra no salta al agarrarla.
+    // The hand's movement is added, so the slider does not jump when grabbed.
     const movido = (this.agarrada.y - sujeta!.agarre.y) / recorrido;
     return Math.min(1, Math.max(0, this.agarrada.valor + movido));
   }

@@ -11,7 +11,7 @@ import { medirPalma } from '../src/modos/hechizos/palma';
 import { medirPistola, Pistolas } from '../src/modos/hechizos/pistola';
 import { Rayos } from '../src/modos/hechizos/rayos';
 
-/** Mano con los dedos hacia arriba. `giro` 1 es la palma derecha de frente; -1, su dorso. */
+/** Hand with the fingers up. `giro` 1 is the right palm facing the camera; -1, its back. */
 function mano(giro: number, { dedos = 1, x = 0.5, lado = 'derecha' as Lado } = {}): Mano {
   const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x, y: 0.6, z: 0 }));
   [5, 9, 13, 17].forEach((base, i) => {
@@ -29,9 +29,9 @@ function mano(giro: number, { dedos = 1, x = 0.5, lado = 'derecha' as Lado } = {
 
 test('solo vale la palma abierta y de frente', () => {
   expect(medirPalma(mano(1), 1).abierta).toBe(true);
-  expect(medirPalma(mano(-1), 1).abierta).toBe(false); // Dorso.
-  expect(medirPalma(mano(0.2), 1).abierta).toBe(false); // De canto.
-  expect(medirPalma(mano(1, { dedos: 0 }), 1).abierta).toBe(false); // Puño.
+  expect(medirPalma(mano(-1), 1).abierta).toBe(false); // Back of the hand.
+  expect(medirPalma(mano(0.2), 1).abierta).toBe(false); // Edge-on.
+  expect(medirPalma(mano(1, { dedos: 0 }), 1).abierta).toBe(false); // Fist.
   expect(medirPalma(mano(-1, { lado: 'izquierda' }), 1).abierta).toBe(true);
 });
 
@@ -42,7 +42,7 @@ const pasar = (i: Invocacion, ms: number, gesto: boolean, quieta = true) => {
 test('pide un segundo de quietud y se apaga al perder el gesto', () => {
   const i = new Invocacion();
   pasar(i, 400, true);
-  expect(i.carga).toBe(0); // Una mano de paso no enseña nada.
+  expect(i.carga).toBe(0); // A passing hand shows nothing.
   pasar(i, 450, true);
   expect(i.fuerza).toBe(0);
   expect(i.carga).toBeCloseTo(0.75);
@@ -89,11 +89,11 @@ test('el puño carga, al abrir prende y otro puño la consume', () => {
   expect(l.carga).toBe(0);
   quemar(l, 1100, 'puno');
   expect([l.carga, l.fuerza]).toEqual([1, 0]);
-  quemar(l, 100, 'otro'); // Mano a medio abrir.
+  quemar(l, 100, 'otro'); // Half-open hand.
   quemar(l, 5000, 'palma');
   expect([l.carga, l.fuerza]).toEqual([0, 1]);
   quemar(l, 3000, 'puno');
-  expect([l.carga, l.fuerza]).toEqual([0, 0]); // El mismo puño no vuelve a cargar.
+  expect([l.carga, l.fuerza]).toEqual([0, 0]); // The same fist does not charge again.
   quemar(l, 100, 'palma');
   expect(l.terminada).toBe(true);
   quemar(l, 1600, 'puno');
@@ -124,7 +124,7 @@ test('una mano a medio cerrar no carga, y cancela lo cargado', () => {
   expect(l.fuerza).toBe(0);
 });
 
-/** Mano tumbada con los dedos hacia un lado: la palma mira arriba (1) o abajo (-1). */
+/** Flat hand with the fingers to one side: the palm faces up (1) or down (-1). */
 function tumbada(sentido: number): Mano {
   const m = mano(1);
   return { ...m, puntos: m.puntos.map(({ x, y }) => ({ x: y, y: 0.5, z: (x - 0.5) * sentido })) };
@@ -132,7 +132,7 @@ function tumbada(sentido: number): Mano {
 
 test('sabe si la palma puede sostener algo', () => {
   expect(medirPalma(mano(1), 1).sosten).toBeCloseTo(1);
-  expect(medirPalma(mano(-1), 1).sosten).toBeCloseTo(-1); // Dorso.
+  expect(medirPalma(mano(-1), 1).sosten).toBeCloseTo(-1); // Back of the hand.
   expect(medirPalma(mano(-1, { lado: 'izquierda' }), 1).sosten).toBeCloseTo(1);
   expect(medirPalma(tumbada(1), 1).sosten).toBeCloseTo(1);
   expect(medirPalma(tumbada(-1), 1).sosten).toBeCloseTo(-1);
@@ -149,11 +149,11 @@ test('la llama se apaga al enseñar el dorso, cambiar de postura o perder la man
     };
     paso([mano(1, { dedos: 0 })], 1700);
     expect(paso([mano(1)], 1000)).toBe(1);
-    expect(paso([tumbada(1)], 1000)).toBe(1); // Hacia arriba la sigue sosteniendo.
-    expect(paso(manos, 120)).toBe(1); // Un temblor no la apaga.
+    expect(paso([tumbada(1)], 1000)).toBe(1); // Facing up, it still holds it.
+    expect(paso(manos, 120)).toBe(1); // A tremor does not put it out.
     expect(paso([mano(1)], 50)).toBe(1);
     expect(paso(manos, 500)).toBe(0);
-    expect(paso([mano(1)], 1000)).toBe(0); // No revive sola.
+    expect(paso([mano(1)], 1000)).toBe(0); // It does not come back on its own.
   }
 });
 
@@ -175,9 +175,9 @@ test('una mano con fuego no invoca el escudo', () => {
   expect(paso(mano(1), 2500)).toEqual({ fuego: 0, escudo: 1 });
 });
 
-/** Pellizca con las dos manos; `cambios` corrige la segunda. */
+/** Pinches with both hands; `cambios` corrects the second one. */
 const par = (cambios: Partial<Mano> = {}): Mano[] => {
-  // De dorso para que no cuente como palma abierta.
+  // Back facing the camera so that it does not count as an open palm.
   const una = { ...mano(-1, { x: 0.3 }), id: 1, pellizco: true };
   return [una, { ...mano(-1, { x: 0.7 }), id: 2, pellizco: true, ...cambios }];
 };
@@ -216,7 +216,7 @@ test('dos puños cargan fuego, no un rayo', () => {
   expect(saltar(r, punos, 1000)).toEqual([]);
 });
 
-/** Mano de lado que apunta a la derecha de la imagen. `pulgar`, su altura en palmas. */
+/** Sideways hand pointing to the right of the image. `pulgar`, its height in palms. */
 function pistola(pulgar: number, { dedos = 1 } = {}): Mano {
   const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x: 0.3, y: 0.5, z: 0 }));
   [5, 9, 13, 17].forEach((base, i) => {
@@ -242,7 +242,7 @@ const apuntar = (p: Pistolas, m: Mano, ms: number) => {
 
 test('cada bajada del pulgar dispara una vez', () => {
   const p = new Pistolas();
-  expect(apuntar(p, pistola(0.1), 1000)).toBe(0); // Señalar no es apuntar.
+  expect(apuntar(p, pistola(0.1), 1000)).toBe(0); // Pointing is not aiming.
   expect(p.ocupada(1)).toBe(false);
   expect(apuntar(p, pistola(0.65), 1000)).toBe(0);
   expect(apuntar(p, pistola(0.1), 1000)).toBe(1);

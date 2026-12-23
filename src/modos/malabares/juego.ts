@@ -3,34 +3,34 @@ import type { Zona } from '../../base/puntero';
 import { GRAVEDAD, lanzar, Rastro, type Vector } from './lanzamiento';
 
 export const RADIO = 0.06;
-/** Margen para coger la pelota, en palmas, además de su radio. */
+/** Margin for catching the ball, in palms, on top of its radius. */
 const IMAN = 0.5;
-/** Milisegundos que un pellizco sigue valiendo: se puede cerrar un poco antes de que llegue. */
+/** Milliseconds a pinch stays valid: you can close it slightly before the ball arrives. */
 const ANTICIPO = 130;
 /**
- * La cámara y el detector van con retraso: cuando se ve el pellizco, la pelota ya no está donde
- * estaba al hacerlo. También vale cogerla donde estuvo hace un momento.
+ * Camera and detector lag behind: by the time the pinch is seen, the ball is no longer where
+ * it was when it was made. Catching it where it was a moment ago also counts.
  */
 const RETRASO_CAMARA = 80;
-/** Milisegundos que tarda la pelota cogida en alcanzar los dedos. */
+/** Milliseconds the caught ball takes to reach the fingers. */
 const RETRASO = 25;
 /**
- * Milisegundos con los dedos abiertos antes de soltarla, si la mano no está subiendo. Al
- * moverla deprisa sale borrosa y el pellizco parpadea: sin esto, la pelota se escapaba al coger
- * impulso.
+ * Milliseconds with the fingers open before releasing it, if the hand is not going up. When
+ * moved fast it looks blurry and the pinch flickers: without this, the ball slipped away while
+ * gaining momentum.
  */
 const CONFIRMAR = 45;
-/** Y sin ver la mano. */
+/** And without seeing the hand. */
 const CONFIRMAR_PERDIDA = 200;
-/** Un vuelo más corto que esto no cuenta: si no, bastaría con soltarla y volver a cogerla. */
+/** A shorter flight does not count: otherwise releasing and catching it again would be enough. */
 const VUELO_MINIMO = 350;
 const PAUSA_TRAS_CAER = 1100;
-/** Con récord dura más: da tiempo a celebrarlo. */
+/** With a record it lasts longer: there is time to celebrate it. */
 const PAUSA_CON_RECORD = 2200;
-/** Capturas seguidas para que entre otra pelota. */
+/** Catches in a row for another ball to come in. */
 export const POR_PELOTA = 10;
 export const MAXIMO = 3;
-/** Lo que flota una pelota nueva antes de caer: sin plazo, bastaría con no cogerla nunca. */
+/** How long a new ball floats before falling: with no limit, never catching it would be enough. */
 const PLAZO = 4000;
 const REBOTE = 0.7;
 
@@ -38,19 +38,19 @@ export interface Pelota extends Vector {
   vx: number;
   vy: number;
   estado: 'espera' | 'cogida' | 'aire';
-  /** De 0 a 1: lo poco que le queda flotando a la que espera. */
+  /** From 0 to 1: how little floating time the waiting one has left. */
   prisa: number;
-  /** De 1 a 0 tras cogerla: cuánto se nota todavía el golpe. */
+  /** From 1 to 0 after catching it: how much of the hit is still visible. */
   golpe: number;
 }
 
 interface Interna extends Pelota {
-  /** Milisegundos que seguirá flotando. La primera espera lo que haga falta. */
+  /** Milliseconds it will keep floating. The first one waits as long as needed. */
   plazo: number;
   mano?: number;
-  /** Movimiento de la mano que la lleva: hace falta aunque la mano ya no se vea. */
+  /** Movement of the hand carrying it: needed even when the hand is no longer seen. */
   ultima: Rastro;
-  /** Milisegundos que la mano lleva abierta o sin verse. */
+  /** Milliseconds the hand has been open or unseen. */
   abierta: number;
   vuelo: number;
   caida: boolean;
@@ -59,13 +59,13 @@ interface Interna extends Pelota {
 
 interface Pellizco extends Vector {
   tamano: number;
-  /** Milisegundos desde que se cerró; Infinity si ya no sirve para coger. */
+  /** Milliseconds since it closed; Infinity if it can no longer catch. */
   edad: number;
   puntos?: Mano['puntos'];
   rastro: Rastro;
 }
 
-/** Lo que acaba de pasar, para que quien dibuja y suena reaccione sin conocer las reglas. */
+/** What has just happened, so that drawing and sound react without knowing the rules. */
 export type Suceso =
   | (Vector & { tipo: 'coger'; pelota: number; cuenta: boolean })
   | (Vector & { tipo: 'lanzar' | 'entrar'; pelota: number })
@@ -73,25 +73,25 @@ export type Suceso =
   | { tipo: 'record' }
   | { tipo: 'fin' };
 
-/** Milisegundos que tarda la pelota en recuperar la forma. */
+/** Milliseconds the ball takes to recover its shape. */
 const GOLPE = 260;
 
 export type Fase = 'espera' | 'jugando' | 'caida';
 
-/** Las reglas y la física. No sabe nada de la pantalla: por eso se puede probar sin ella. */
+/** The rules and the physics. It knows nothing about the screen, so it can be tested without it. */
 export class Juego {
   fase: Fase = 'espera';
-  /** Capturas de la ronda; se conservan hasta empezar la siguiente. */
+  /** Catches in the round; kept until the next one starts. */
   capturas = 0;
-  /** Si esta ronda ha batido un récord anterior. La primera de todas no bate nada. */
+  /** Whether this round has beaten a previous record. The very first one beats nothing. */
   superado = false;
-  /** Los de la última actualización. */
+  /** Those of the last update. */
   sucesos: Suceso[] = [];
   private lista: Interna[] = [];
   private manos = new Map<number, Pellizco>();
   private tiempo = 0;
   private pausa = 0;
-  /** El récord que había al empezar la ronda. */
+  /** The record at the start of the round. */
   private anterior = 0;
 
   constructor(public record = 0) {}
@@ -146,7 +146,7 @@ export class Juego {
       m.x = x;
       m.y = y;
       m.edad = mano.acabaDePellizcar ? 0 : mano.pellizco ? m.edad + dt : Infinity;
-      // La pantalla va más rápida que la cámara: repetir una posición parecería una mano quieta.
+      // The screen is faster than the camera: a repeated position would look like a still hand.
       if (m.puntos !== mano.puntos) {
         m.puntos = mano.puntos;
         m.rastro.anotar(x, y, this.tiempo);
@@ -181,7 +181,7 @@ export class Juego {
       p.y += (m.y - p.y) * avance;
       return;
     }
-    // Soltar y desaparecer cuentan igual: una mano muy rápida sale borrosa y el detector la pierde.
+    // Releasing and vanishing count the same: a very fast hand is blurry and gets lost.
     const v = lanzar(p.ultima.velocidad(), p.y - zona.arriba - RADIO);
     p.vx = v.x;
     p.vy = v.y;
@@ -191,7 +191,7 @@ export class Juego {
 
   private volar(p: Interna, zona: Zona, aspecto: number, dt: number): void {
     const s = dt / 1000;
-    // Con la velocidad media del paso, la parábola es la misma a 30 que a 144 imágenes por segundo.
+    // With the mean speed of the step, the arc is the same at 30 as at 144 frames per second.
     p.x += p.vx * s;
     p.y += p.vy * s + (GRAVEDAD * s * s) / 2;
     p.vy += GRAVEDAD * s;
@@ -199,7 +199,7 @@ export class Juego {
     p.pasado.push({ x: p.x, y: p.y, t: this.tiempo });
     p.pasado = p.pasado.filter((q) => this.tiempo - q.t <= RETRASO_CAMARA);
 
-    // Rebota en los lados: perderla por un lanzamiento torcido sería frustrante.
+    // It bounces off the sides: losing it to a crooked throw would be frustrating.
     const izquierda = zona.izquierda * aspecto + RADIO;
     const derecha = zona.derecha * aspecto - RADIO;
     if ((p.x < izquierda && p.vx < 0) || (p.x > derecha && p.vx > 0)) p.vx *= -REBOTE;
@@ -209,7 +209,7 @@ export class Juego {
   private intentarCoger(id: number): void {
     const m = this.manos.get(id)!;
     if (m.edad > ANTICIPO || this.lista.some((p) => p.mano === id)) return;
-    // Con varias al alcance, la más cercana: es a la que apuntaba el jugador.
+    // With several within reach, the closest one: that is what the player was aiming at.
     let elegida: Interna | undefined;
     let menor = RADIO + m.tamano * IMAN;
     for (const p of this.lista) {
@@ -244,7 +244,7 @@ export class Juego {
     this.sucesos.push({ tipo: 'coger', pelota, cuenta, x: m.x, y: m.y });
   }
 
-  /** Apunta las que acaban de tocar el suelo. Cierto si hay alguna. */
+  /** Records those that have just touched the ground. True if there are any. */
   private caidas(zona: Zona): boolean {
     const nuevas = this.lista.filter((p) => !p.caida && p.y > zona.abajo + RADIO);
     for (const p of nuevas) {
@@ -256,7 +256,7 @@ export class Juego {
     return nuevas.length > 0;
   }
 
-  /** Se acaba la ronda: las demás pelotas caen también, y ya no se pueden coger. */
+  /** The round ends: the other balls fall too, and can no longer be caught. */
   private perder(): void {
     this.fase = 'caida';
     this.pausa = this.superado ? PAUSA_CON_RECORD : PAUSA_TRAS_CAER;
@@ -265,7 +265,7 @@ export class Juego {
   }
 }
 
-/** `altura`, de 0 arriba a 1 abajo. */
+/** `altura`, from 0 at the top to 1 at the bottom. */
 function nueva(zona: Zona, aspecto: number, altura: number, plazo: number): Interna {
   return {
     x: ((zona.izquierda + zona.derecha) / 2) * aspecto,

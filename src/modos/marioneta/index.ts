@@ -10,7 +10,7 @@ import { Marionetas, type MarionetaVisible } from './marionetas';
 import { dibujarPalmada, Palmadas, type Palmada } from './palmada';
 import { Sonido } from './sonido';
 
-/** Filas del lienzo como mucho, según la calidad. En una pantalla 4K, más no se distinguen. */
+/** Maximum canvas rows, by quality level. On a 4K screen, more cannot be told apart. */
 const FILAS = [1440, 810, 600] as const;
 
 export function crear(): Modo {
@@ -28,7 +28,7 @@ export function crear(): Modo {
   let destellos: readonly Palmada[] = [];
   let luces: Luz[] = [];
   let suelo = 1;
-  /** Al dejarla caer una vez ya se sabe todo, y la ayuda taparía el suelo. */
+  /** Once it has been dropped, everything is known, and the help would cover the floor. */
   let aprendido = false;
   let altavoz: Altavoz | undefined;
   let sonido: Sonido | undefined;
@@ -64,7 +64,7 @@ export function crear(): Modo {
         (aVentana({ x: x / aspecto, y: 0 }, imagen, ventana).x / innerWidth) * 2 - 1;
       for (const m of visibles) sonido?.tocar(m, lado(m.puntos.cabeza.x), dt);
       for (const p of palmadas.nuevas) sonido?.palmada(lado(p.x));
-      // Se juega con las manos en alto, justo donde está el botón: solo obedece si se señala.
+      // You play with your hands up, right where the button is: it only obeys when pointed at.
       volumen?.conManos(
         manos.length === 0 || lecturas.some(senala),
       );
@@ -73,7 +73,7 @@ export function crear(): Modo {
       const texto = visibles.length
         ? 'Baja y sube el índice o el meñique para mover los brazos. Cierra el puño para dejarla caer'
         : 'Levanta una mano abierta';
-      // Solo si cambia: el lector de pantalla repetiría el aviso en cada imagen.
+      // Only if it changes: a screen reader would repeat the notice on every frame.
       if (ayuda.textContent !== texto) ayuda.textContent = texto;
     },
     dibujar() {
@@ -84,7 +84,7 @@ export function crear(): Modo {
         lienzo.width = ancho;
         lienzo.height = alto;
       }
-      // La unidad pasa a ser el alto de la imagen, en espejo y recortada para llenar la ventana.
+      // The unit becomes the image height, mirrored and cropped to fill the window.
       const aspecto = video.videoWidth / video.videoHeight;
       const escala = Math.max(ancho / aspecto, alto);
       const vista: Vista = {

@@ -1,14 +1,14 @@
 import type { Mano } from '../../base/manos';
 import { apunta, Arrastre } from './arrastre';
 
-/** Barra vertical de -100 a 100. Dentro hay un control nativo: ratón y teclado también la mueven. */
+/** Vertical slider from -100 to 100. It wraps a native control: mouse and keyboard move it too. */
 export class Barra {
   readonly elemento = document.createElement('label');
   private readonly control = document.createElement('input');
   private readonly guia = document.createElement('span');
   private readonly numero = document.createElement('output');
   private readonly arrastre = new Arrastre();
-  /** De 0 a 1 y sin redondear, para que un arrastre lento no avance a saltos. */
+  /** From 0 to 1 and unrounded, so that a slow drag does not advance in jumps. */
   private posicion = 0.5;
 
   constructor(nombre: string, lado: 'izquierda' | 'derecha') {
@@ -27,7 +27,7 @@ export class Barra {
     this.pintar();
   }
 
-  /** De -1 a 1; 0 deja la imagen como está. */
+  /** From -1 to 1; 0 leaves the image as it is. */
   get valor(): number {
     return this.posicion * 2 - 1;
   }
@@ -41,7 +41,7 @@ export class Barra {
   }
 
   restablecer(): void {
-    // Si una mano la tiene agarrada, la devolvería a su sitio en la siguiente imagen.
+    // If a hand is holding it, the hand would put it back on the next frame.
     this.arrastre.soltar();
     this.mover(0.5);
   }

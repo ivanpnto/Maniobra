@@ -10,7 +10,7 @@ import { descargar } from './guardar';
 import { Pinceles } from './pinceles';
 import { Sonido } from './sonido';
 
-/** Milisegundos pintando antes de explicar cómo se borra, y lo que duran los avisos. */
+/** Milliseconds painting before explaining how to erase, and how long the notices last. */
 const APRENDER = 6000;
 const RECORDAR = 9000;
 const AVISO = 3000;
@@ -56,7 +56,7 @@ export function crear(): Modo {
     else if (!sabePintar) texto = 'Mueve los dedos para pintar. Los que dobles no sueltan pintura';
     else if (recordado < RECORDAR) texto = 'Cierra los dos puños durante un segundo para borrar';
     ayuda.hidden = texto === '';
-    // Solo si cambia: el lector de pantalla repetiría el aviso en cada imagen.
+    // Only if it changes: a screen reader would repeat the notice on every frame.
     if (ayuda.textContent !== texto) ayuda.textContent = texto;
   }
 
@@ -80,7 +80,7 @@ export function crear(): Modo {
     actualizar(manos, dt) {
       const imagen = { ancho: video.videoWidth, alto: video.videoHeight };
       const aspecto = imagen.ancho / imagen.alto;
-      // Una mano que va a pulsar un botón no pinta debajo de él.
+      // A hand about to press a button does not paint underneath it.
       const pasos = pinceles.actualizar(
         manos.filter((mano) => !sobreBoton(mano.cursor)),
         aspecto,
@@ -113,7 +113,7 @@ export function crear(): Modo {
         ultimaImagen = video.currentTime;
       }
       if (pedido) {
-        // Aquí y no en el clic: enseguida se dibuja lo normal encima y no se ve ningún parpadeo.
+        // Here and not in the click: the normal view is drawn on top right away, with no flicker.
         pedido = false;
         fluido.retratar(descargar);
         sonido?.guardar();

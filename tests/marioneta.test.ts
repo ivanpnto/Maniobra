@@ -6,7 +6,7 @@ import { Palmadas } from '../src/modos/marioneta/palmada';
 
 const ORDEN = ['indice', 'corazon', 'anular', 'menique'] as const;
 
-/** Mano abierta con la palma de frente; `doblados` recoge esos dedos. */
+/** Open hand with the palm facing the camera; `doblados` curls those fingers. */
 function mano(x: number, y: number, doblados: Dedo[] = [], id = 1): Mano {
   const puntos = Array.from({ length: 21 }, () => ({ x, y: y + 0.17, z: 0 }));
   const poner = (i: number, dx: number, dy: number) => (puntos[i] = { x: x + dx, y: y + dy, z: 0 });
@@ -83,7 +83,7 @@ test('el puño la deja caer y al abrirlo se levanta', () => {
   expect(m.puntos().cabeza.y).toBeGreaterThan(cabeza + 0.12);
   for (let t = 0; t < 2500; t += 16) {
     m.pasar(16, mano(0.5, 0.3));
-    // Sube colgando, sin salir lanzado ni ponerse boca abajo.
+    // It rises hanging, without being flung or turning upside down.
     const p = m.puntos();
     expect(p.cabeza.y).toBeGreaterThan(cabeza - 0.05);
     if (t > 700) expect(p.caderaA.y).toBeGreaterThan(p.cabeza.y);
@@ -161,7 +161,7 @@ test('cada dedo toca una vez al doblarse, y la caída suena sin repiquetear en e
   oir(500, 'indice');
   expect(oir(1000).notas).toEqual(['indice']);
   expect(oir(1500, ...ORDEN).golpes).toBeGreaterThan(5);
-  // Una pierna puede tardar en vencerse; después, silencio.
+  // A leg may take a while to give way; after that, silence.
   oir(1500, ...ORDEN);
   expect(oir(1500, ...ORDEN).golpes).toBe(0);
   expect(oir(1500).recogidas).toBe(1);
@@ -177,7 +177,7 @@ test('dos marionetas chocan las manos una vez por acercamiento', () => {
   const m = mundo();
   const palmadas = new Palmadas();
   let total = 0;
-  // La izquierda es la misma mano en espejo: así los dos índices quedan por dentro.
+  // The left one is the same hand mirrored: both index fingers thus end up on the inside.
   const izquierda = (x: number, ...dedos: Dedo[]) => {
     const { puntos } = mano(0, 0.3, dedos, 2);
     return { id: 2, puntos: puntos.map((p) => ({ ...p, x: x - p.x })) } as unknown as Mano;
@@ -209,7 +209,7 @@ test('con una sola mano nunca hay dos marionetas, por mal que se detecte', () =>
   m.pasar(1000, mano(0.5, 0.3));
   for (let i = 0; i < 60; i++) {
     const x = 0.5 + 0.2 * Math.sin(i / 5);
-    // Se pierde hasta medio segundo y vuelve con otro número; a veces sale repetida un rato.
+    // It is lost for up to half a second and returns with another number, sometimes duplicated.
     const perdida = m.pasar(dado() * 500);
     if (dado() < 0.6) id++;
     const buena = m.pasar(300, mano(x, 0.3, [], id));

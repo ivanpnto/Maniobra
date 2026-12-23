@@ -2,23 +2,23 @@ import type { Zona } from '../../base/puntero';
 import type { BalaVisible, EscudoVisible, ImpactoVisible } from './luz';
 import type { Punteria } from './pistola';
 
-/** Medidas en altos de imagen: así un disparo en diagonal va igual de rápido. */
+/** Measured in image heights: a diagonal shot is thus just as fast. */
 const RAPIDA = { velocidad: 1.7, radio: 0.28, estela: 0.38, rebotes: 5, vida: 3500 };
 const PESADA = { velocidad: 0.85, radio: 0.55, estela: 0.4, rebotes: 7, vida: 6500 };
-/** Lo que tarda en apagarse al agotar rebotes o vida. */
+/** How long it takes to fade once out of bounces or life. */
 const APAGAR = 350;
 const ESTELA_SUELTA = 180;
 const IMPACTO = 420;
-/** Tamaño del chispazo, en radios de bala. */
+/** Spark size, in bullet radii. */
 const IMPACTO_RADIO = 3.2;
-/** Más balas a la vez no se distinguen y cuestan. */
+/** More bullets at once cannot be told apart, and they cost. */
 const MAXIMO = 12;
-/** Avance máximo entre comprobaciones, para no atravesar un escudo con la web a tirones. */
+/** Maximum advance between checks, so as not to go through a shield when the app stutters. */
 const PASO = 0.02;
 
 export interface Golpe {
   id: number;
-  /** De dónde llega, en radianes desde el centro del escudo. */
+  /** Where it comes from, in radians from the center of the shield. */
   angulo: number;
   fuerza: number;
 }
@@ -28,14 +28,14 @@ interface Bala {
   y: number;
   vx: number;
   vy: number;
-  /** Tamaño de la mano que dispara, para que el disparo guarde proporción con ella. */
+  /** Size of the shooting hand, so that the shot stays in proportion to it. */
   escala: number;
   tipo: typeof RAPIDA;
   vida: number;
   rebotes: number;
-  /** Recorrido desde el último rebote: la estela no dobla la esquina. */
+  /** Distance since the last bounce: the trail does not turn the corner. */
   tramo: number;
-  /** Escudos que la contienen: quien dispara desde dentro no choca con el suyo. */
+  /** Shields that contain it: shooting from inside does not hit your own. */
   dentro: Set<number>;
 }
 
@@ -46,8 +46,8 @@ interface Breve<T> {
 }
 
 /**
- * Las balas y sus choques. Por dentro, x e y se miden en altos de imagen para que las distancias
- * sean reales; `aspecto` las convierte al entrar y al salir.
+ * Bullets and their collisions. Internally, x and y are measured in image heights so that
+ * distances are real; `aspecto` converts them on the way in and out.
  */
 export class Balas {
   private balas: Bala[] = [];
@@ -76,7 +76,7 @@ export class Balas {
     this.chocar(x, y, p.tamano * tipo.radio * IMPACTO_RADIO, aspecto);
   }
 
-  /** Mueve las balas y devuelve los golpes que han recibido los escudos. */
+  /** Moves the bullets and returns the hits taken by the shields. */
   actualizar(
     escudos: readonly EscudoVisible[],
     limites: Zona,
@@ -85,7 +85,7 @@ export class Balas {
   ): readonly Golpe[] {
     this.estelas = gastar(this.estelas, dt);
     this.choques = gastar(this.choques, dt);
-    // A medio desplegar, el escudo todavía no para nada.
+    // Half deployed, the shield does not stop anything yet.
     const firmes = escudos.filter((e) => e.fuerza > 0.6);
     const golpes: Golpe[] = [];
     for (const b of this.balas) {
@@ -122,7 +122,7 @@ export class Balas {
     const ny = Math.sign(y - b.y);
     b.x = x;
     b.y = y;
-    // Cada eje por separado: en una esquina vuelve por donde vino.
+    // Each axis separately: in a corner it goes back the way it came.
     if (nx) this.rebotar(b, nx, 0, aspecto);
     if (ny) this.rebotar(b, 0, ny, aspecto);
   }
@@ -140,12 +140,12 @@ export class Balas {
     const ny = dy / distancia;
     b.x = e.x * aspecto + nx * e.radio;
     b.y = e.y + ny * e.radio;
-    // Si el escudo alcanza a una bala que ya se aleja, la empuja sin cambiarle el rumbo.
+    // If the shield reaches a bullet already moving away, it pushes it without changing its course.
     if (!this.rebotar(b, nx, ny, aspecto)) return;
     return { id: e.id, angulo: Math.atan2(ny, nx), fuerza: b.tipo === PESADA ? 1 : 0.6 };
   }
 
-  /** Refleja la bala en una superficie de normal (nx, ny). Falso si ya se alejaba de ella. */
+  /** Reflects the bullet on a surface with normal (nx, ny). False if it was already leaving it. */
   private rebotar(b: Bala, nx: number, ny: number, aspecto: number): boolean {
     const contra = b.vx * nx + b.vy * ny;
     if (contra >= 0) return false;
@@ -168,7 +168,7 @@ export class Balas {
   }
 }
 
-/** La bala con su estela, que nace en el último rebote y no dobla la esquina. */
+/** The bullet with its trail, which starts at the last bounce and does not turn the corner. */
 function pintar(b: Bala, aspecto: number): BalaVisible {
   const cola = Math.min(b.tramo, b.tipo.estela) / b.tipo.velocidad;
   return {

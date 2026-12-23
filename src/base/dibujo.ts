@@ -13,9 +13,9 @@ const DEDOS = [
 const PALMA = [0, 1, 5, 9, 13, 17];
 
 /**
- * Oscurece la cámara salvo alrededor de las manos, que parecen iluminar la habitación.
- * Es una capa aparte, por debajo de los botones, y basta con pintarla muy pequeña:
- * solo tiene degradados suaves, así que ampliarla no se nota y apenas cuesta.
+ * Darkens the camera except around the hands, which seem to light up the room.
+ * It is a separate layer below the buttons, and painting it very small is enough:
+ * it only has soft gradients, so enlarging it is not noticeable and costs almost nothing.
  */
 export function dibujarSombra(ctx: CanvasRenderingContext2D, manos: readonly Mano[]): void {
   const { width: ancho, height: alto } = ctx.canvas;
@@ -35,7 +35,7 @@ export function dibujarSombra(ctx: CanvasRenderingContext2D, manos: readonly Man
   }
 }
 
-/** Pinta las manos por encima de los botones, recortadas del vídeo y con su borde de color. */
+/** Paints the hands over the buttons, cut out from the video and with their colored outline. */
 export function resaltarManos(
   ctx: CanvasRenderingContext2D,
   video: HTMLVideoElement,
@@ -47,7 +47,7 @@ export function resaltarManos(
   if (manos.length === 0) return;
   ctx.lineCap = ctx.lineJoin = 'round';
 
-  // 1. Silueta aproximada, 2. relleno con el vídeo, 3. borde por detrás.
+  // 1. Approximate silhouette, 2. fill with the video, 3. outline behind.
   for (const mano of manos) silueta(ctx, mano, '#fff', 0);
   ctx.globalCompositeOperation = 'source-in';
   ctx.drawImage(video, 0, 0, ancho, alto);

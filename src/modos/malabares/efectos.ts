@@ -5,7 +5,7 @@ interface Punto {
   y: number;
 }
 
-/** Una pieza suelta: gota de la salpicadura o papel de confeti. */
+/** A loose piece: a splash drop or a confetti paper. */
 interface Pieza extends Punto {
   vx: number;
   vy: number;
@@ -37,8 +37,8 @@ const css = ([r, g, b]: readonly [number, number, number]) =>
   `rgb(${r * 255} ${g * 255} ${b * 255})`;
 
 /**
- * Los adornos de cómic, encima de la cámara. Trabaja en píxeles de la ventana, ya en espejo:
- * si no, los textos saldrían al revés. Cuando no hay nada que pintar, no cuesta nada.
+ * The comic decorations, on top of the camera. It works in window pixels, already mirrored:
+ * otherwise the texts would come out reversed. When there is nothing to paint, it costs nothing.
  */
 export class Efectos {
   private readonly ctx: CanvasRenderingContext2D;
@@ -47,7 +47,7 @@ export class Efectos {
   private carteles: Cartel[] = [];
   private limpio = true;
 
-  /** Con `calma` no hay piezas volando: es para quien pide menos movimiento en su sistema. */
+  /** With `calma` no pieces fly: it is for people who ask their system for less motion. */
   constructor(
     private readonly lienzo: HTMLCanvasElement,
     private readonly calma: boolean,
@@ -55,12 +55,12 @@ export class Efectos {
     this.ctx = lienzo.getContext('2d')!;
   }
 
-  /** Rayas alrededor de la pelota recién cogida, sin taparla. */
+  /** Lines around the ball just caught, without covering it. */
   coger(p: Punto, radio: number): void {
     this.estallidos.push({ ...p, radio, edad: 0 });
   }
 
-  /** Salpicadura en el borde de abajo, del color de la pelota. */
+  /** Splash at the bottom edge, in the color of the ball. */
   caer(p: Punto, radio: number, pelota: number, conTexto: boolean): void {
     if (!this.calma) {
       for (let i = 0; i < 12; i++) {
@@ -77,7 +77,7 @@ export class Efectos {
       }
     }
     if (!conTexto) return;
-    // Cerca de un borde, el texto se saldría de la ventana.
+    // Near an edge, the text would go outside the window.
     const margen = radio * 5;
     const x = Math.max(margen, Math.min(innerWidth - margen, p.x));
     this.cartel('¡PLOF!', { x, y: p.y - radio * 3.6 }, radio * 1.9, '#fff', 1000);
@@ -88,7 +88,7 @@ export class Efectos {
     this.cartel(`¡${cuantas} pelotas!`, { x: p.x, y: p.y - radio * 2.6 }, radio * 1.3, color, 1500);
   }
 
-  /** Dos cañones de confeti, uno por esquina. */
+  /** Two confetti cannons, one per corner. */
   celebrar(): void {
     this.cartel('¡RÉCORD!', { x: innerWidth / 2, y: innerHeight * 0.36 }, innerHeight * 0.14, '#ffc729', 2000);
     if (this.calma) return;
@@ -112,7 +112,7 @@ export class Efectos {
   actualizar(dt: number): void {
     const s = dt / 1000;
     for (const p of this.piezas) {
-      // El papel lo frena el aire; las gotas caen sin más.
+      // Air slows the paper down; the drops simply fall.
       if (p.papel) {
         const freno = Math.exp(-1.6 * s);
         p.vx *= freno;
@@ -134,7 +134,7 @@ export class Efectos {
     const vacio = !this.piezas.length && !this.estallidos.length && !this.carteles.length;
     if (vacio && this.limpio) return;
     this.limpio = vacio;
-    // Más de 2 píxeles por punto no se aprecia y cuesta el doble.
+    // More than 2 pixels per point is not noticeable and costs twice as much.
     const escala = Math.min(devicePixelRatio, 2);
     const ancho = Math.round(innerWidth * escala);
     const alto = Math.round(innerHeight * escala);
@@ -172,7 +172,7 @@ export class Efectos {
     ctx.fillStyle = p.color;
     if (p.papel) {
       ctx.rotate(p.giro);
-      // Al girar se ve de canto a ratos, como un papel de verdad.
+      // As it spins it is sometimes seen edge-on, like real paper.
       ctx.scale(1, Math.cos(p.giro * 1.7));
       ctx.fillRect(-p.tamano, -p.tamano * 0.6, p.tamano * 2, p.tamano * 1.2);
     } else {
@@ -195,7 +195,7 @@ export class Efectos {
       const a = (i / 10) * Math.PI * 2 + 0.3;
       const largo = i % 2 ? 0.45 : 0.8;
       const fuera = radio * (1.45 + abre * largo);
-      // La raya se acorta desde dentro hasta desaparecer.
+      // The line shortens from the inside until it disappears.
       const dentro = radio * 1.4 + (fuera - radio * 1.4) * t * t;
       ctx.moveTo(x + Math.cos(a) * dentro, y + Math.sin(a) * dentro);
       ctx.lineTo(x + Math.cos(a) * fuera, y + Math.sin(a) * fuera);
@@ -210,7 +210,7 @@ export class Efectos {
 
   private texto(c: Cartel): void {
     const { ctx } = this;
-    // Entra pasándose de tamaño y vuelve; al final se desvanece.
+    // It comes in oversized and settles back; at the end it fades out.
     const entra = Math.min(1, c.edad / 220);
     const escala = entra < 1 ? entra * (1 + 0.9 * (1 - entra)) : 1;
     ctx.save();

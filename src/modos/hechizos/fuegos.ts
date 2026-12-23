@@ -3,25 +3,25 @@ import { Llama, type Gesto } from './llama';
 import type { FuegoVisible } from './luz';
 import { medirPalma, type Palma } from './palma';
 
-/** Milisegundos que tarda el fuego en alcanzar a la mano. */
+/** Milliseconds the fire takes to catch up with the hand. */
 const RETRASO = 45;
-/** La llama se inclina según la velocidad, y tarda más en enderezarse que en moverse. */
+/** The flame leans with the speed, and takes longer to straighten up than to move. */
 const RETRASO_VIENTO = 160;
 
 interface Fuego extends FuegoVisible {
   llama: Llama;
 }
 
-/** Una llama por mano. */
+/** One flame per hand. */
 export class Fuegos {
   private porMano = new Map<number, Fuego>();
 
-  /** Manos que no pueden invocar un escudo. */
+  /** Hands that cannot summon a shield. */
   ocupada(id: number): boolean {
     return this.porMano.get(id)?.llama.activa ?? false;
   }
 
-  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  /** `ocupada` tells whether a hand is already holding another spell. */
   actualizar(
     manos: readonly Mano[],
     aspecto: number,
@@ -61,7 +61,7 @@ export class Fuegos {
 
 function gestoDe(mano: Mano, palma: Palma, encendida: boolean): Gesto {
   if (palma.puno) return 'puno';
-  // Se pide menos para seguir que para prender: así no parpadea cerca del límite.
+  // Staying lit requires less than lighting up: this avoids flickering near the limit.
   const sostiene = palma.sosten > (encendida ? 0.3 : 0.5);
   return palma.suelta && sostiene && !mano.pellizco ? 'palma' : 'otro';
 }

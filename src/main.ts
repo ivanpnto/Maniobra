@@ -13,7 +13,7 @@ empezar.addEventListener('click', async () => {
     estado.textContent = 'Esperando permiso para la cámara…';
     await abrirCamara(video);
     estado.textContent = 'Cargando el detector de manos (unos 22 MB la primera vez)…';
-    // Se importa aquí para que MediaPipe no se cargue antes de aceptar el aviso.
+    // Imported here so that MediaPipe is not loaded before the notice is accepted.
     const [{ crearDetector }, { arrancar }] = await Promise.all([
       import('./base/detector'),
       import('./app'),

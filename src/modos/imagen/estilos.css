@@ -7,7 +7,7 @@
   transform: scaleX(-1);
 }
 
-/* Una por mano, y lejos del borde: allí la cámara pierde la mano. */
+/* One per hand, and away from the edge: the camera loses the hand there. */
 .barra-izquierda { left: 11vw; }
 .barra-derecha { right: 11vw; }
 .barra {
@@ -35,7 +35,7 @@
     #00000080;
   transition: border-color 0.15s;
 }
-/* Marca del centro: imagen original. */
+/* Center mark: original image. */
 .barra-guia::after {
   content: '';
   position: absolute;
@@ -60,7 +60,7 @@
 .barra:has(input:focus-visible) .barra-guia { outline: 3px solid #fff; outline-offset: 3px; }
 
 .imagen-filtros, .imagen-acciones { position: absolute; display: flex; gap: 1.25vw; }
-/* Entre las dos barras: el centro queda libre para la cara. */
+/* Between both sliders: the center stays free for the face. */
 .imagen-filtros { bottom: 12vh; left: 50%; translate: -50%; }
 .imagen-acciones { top: 5vh; right: 5vw; }
 .imagen-boton {

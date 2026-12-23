@@ -5,7 +5,7 @@ out vec4 salida;
 uniform sampler2D imagen;
 void main() { salida = vec4(texture(imagen, uv).rgb, 1.0); }`;
 
-/** Un cuadrado alrededor de la pelota, con sitio para la estela. p se mide en radios. */
+/** A quad around the ball, with room for the trail. p is measured in radii. */
 export const CUADRADO = `#version 300 es
 uniform vec2 centro;
 uniform vec2 medio;
@@ -17,15 +17,15 @@ void main() {
   gl_Position = vec4(lugar.x * 2.0 - 1.0, 1.0 - lugar.y * 2.0, 0.0, 1.0);
 }`;
 
-/** Como en un dibujo animado: colores planos, contorno grueso y se estira al moverse. */
+/** As in a cartoon: flat colors, thick outline, and it stretches as it moves. */
 export const PELOTA = `#version 300 es
 precision highp float;
 in vec2 p;
 out vec4 salida;
 uniform vec3 color;
-// Lo recorrido en la última décima de segundo, en radios.
+// Distance covered in the last tenth of a second, in radii.
 uniform vec2 estela;
-// Lo que se ensancha al cogerla; negativo si se estira hacia arriba.
+// How much it widens when caught; negative if it stretches upwards.
 uniform float aplaste;
 uniform float opacidad;
 
@@ -38,12 +38,12 @@ float circulo(vec2 q, float radio) {
 void main() {
   float recorrido = length(estela);
 
-  // Estela: se estrecha y se apaga hacia atrás.
+  // Trail: it narrows and fades backwards.
   float t = clamp(dot(p, -estela) / max(recorrido * recorrido, 0.0001), 0.0, 1.0);
   float cola = circulo(p + estela * t, 0.95 * (1.0 - t)) * (1.0 - t) * 0.6
     * smoothstep(0.3, 1.5, recorrido);
 
-  // Se alarga en la dirección en que va y adelgaza lo mismo: parece que conserva el volumen.
+  // It lengthens along its direction and thins by the same amount, as if keeping its volume.
   vec2 rumbo = recorrido > 0.01 ? estela / recorrido : vec2(1.0, 0.0);
   float k = 1.0 + 0.22 * smoothstep(0.5, 2.5, recorrido) + aplaste;
   vec2 q = vec2(dot(p, rumbo) / k, dot(p, vec2(-rumbo.y, rumbo.x)) * k);
@@ -55,7 +55,7 @@ void main() {
   plano = mix(tinta, plano, circulo(q, 0.96));
   float pelota = circulo(q, 1.16);
 
-  // Color ya multiplicado por su opacidad: así el borde no arrastra un cerco de otro tono.
+  // Color already multiplied by its opacity: the edge thus has no fringe of another shade.
   vec3 suma = plano * pelota + color * cola * (1.0 - pelota);
   salida = vec4(suma, pelota + cola * (1.0 - pelota)) * opacidad;
 }`;

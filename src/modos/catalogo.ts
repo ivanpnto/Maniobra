@@ -4,11 +4,11 @@ export interface FichaModo {
   id: string;
   nombre: string;
   descripcion: string;
-  /** Se descarga al abrirlo, no al entrar en la web. */
+  /** Downloaded when opened, not when entering the site. */
   cargar: () => Promise<{ crear: () => Modo }>;
 }
 
-/** El menú muestra lo que haya aquí: solo entran modos terminados. */
+/** The menu shows whatever is here: only finished modes go in. */
 export const CATALOGO: FichaModo[] = [
   {
     id: 'imagen',

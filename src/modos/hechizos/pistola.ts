@@ -1,37 +1,37 @@
 import type { Mano } from '../../base/manos';
 
 /**
- * Distancia del pulgar a la recta del índice, en palmas. En fotos reales sale entre 0,58 y 0,72
- * con el pulgar levantado, y entre 0,11 y 0,14 con él pegado al índice.
+ * Distance from the thumb to the line of the index, in palms. In real photos it is between 0.58
+ * and 0.72 with the thumb up, and between 0.11 and 0.14 with it against the index.
  */
 const LEVANTADO = 0.5;
-/** Dispara al bajar a esta parte de lo que estaba levantado: vale para cualquier mano. */
+/** Shoots on dropping to this share of how high it was: it works for any hand. */
 const BAJADO = 0.6;
-/** Milisegundos apuntando antes de armarse: formar el gesto no dispara. */
+/** Milliseconds aiming before it is armed: forming the gesture does not shoot. */
 const ARMAR = 180;
-/** Un fallo de detección más corto que esto no lo desarma. */
+/** A detection failure shorter than this does not disarm it. */
 const GRACIA = 150;
-/** Bajar el pulgar mueve también el índice: se apunta con algo de retraso para que no desvíe. */
+/** Lowering the thumb also moves the index: aiming lags slightly so the shot is not deflected. */
 const RETRASO = 60;
 
 export interface Punteria {
-  /** Punta de los dedos que apuntan, de 0 a 1 respecto a la imagen y sin espejo. */
+  /** Tip of the pointing fingers, from 0 to 1 relative to the image and not mirrored. */
   x: number;
   y: number;
-  /** Dirección en radianes, con la imagen a su proporción real. */
+  /** Direction in radians, with the image at its real proportions. */
   angulo: number;
   tamano: number;
-  /** Con dos dedos el disparo es más grande y lento. */
+  /** With two fingers the shot is bigger and slower. */
   doble: boolean;
 }
 
 export interface Pistola extends Punteria {
   armada: boolean;
-  /** Solo es cierto en la imagen en la que baja el pulgar. */
+  /** Only true in the frame in which the thumb drops. */
   dispara: boolean;
 }
 
-/** Lee el gesto de una sola mano. `pulgar` es la distancia que mide LEVANTADO. */
+/** Reads the gesture of a single hand. `pulgar` is the distance measured by LEVANTADO. */
 export function medirPistola(
   { puntos }: Mano,
   aspecto: number,
@@ -61,20 +61,20 @@ export function medirPistola(
 interface Estado extends Pistola {
   tiempo: number;
   perdido: number;
-  /** Lo más que se ha levantado el pulgar desde el último disparo. */
+  /** The highest the thumb has been since the last shot. */
   maximo: number;
 }
 
-/** El pulgar es el gatillo: hay que volver a levantarlo para disparar otra vez. */
+/** The thumb is the trigger: it must be raised again to shoot once more. */
 export class Pistolas {
   private porMano = new Map<number, Estado>();
 
-  /** Manos que no pueden hacer otro hechizo. */
+  /** Hands that cannot cast another spell. */
   ocupada(id: number): boolean {
     return this.porMano.has(id);
   }
 
-  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  /** `ocupada` tells whether a hand is already holding another spell. */
   actualizar(
     manos: readonly Mano[],
     aspecto: number,
@@ -92,7 +92,7 @@ export class Pistolas {
       const { pulgar, ...punteria } = gesto;
       let p = this.porMano.get(mano.id);
       if (!p) {
-        // Señalar sin pulgar es otra cosa: hace falta levantarlo para empezar.
+        // Pointing without the thumb is something else: it must be raised to start.
         if (pulgar < LEVANTADO) continue;
         p = { ...punteria, armada: false, dispara: false, tiempo: 0, perdido: 0, maximo: 0 };
         this.porMano.set(mano.id, p);
@@ -110,12 +110,12 @@ export class Pistolas {
         p.maximo = Math.max(p.maximo, Math.min(pulgar, 0.75));
         if (p.tiempo >= ARMAR) p.armada = true;
       }
-      // Con el gatillo a medias no cambia el tipo de disparo.
+      // With the trigger halfway, the type of shot does not change.
       if (pulgar >= LEVANTADO || !p.armada) p.doble = gesto.doble;
       if (p.armada && pulgar < p.maximo * BAJADO) {
         p.dispara = true;
         p.armada = false;
-        // El gesto ya está formado: para repetir basta con un instante arriba.
+        // The gesture is already formed: a moment up is enough to repeat.
         p.tiempo = ARMAR * 0.7;
         p.maximo = 0;
       }

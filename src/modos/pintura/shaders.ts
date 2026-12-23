@@ -1,6 +1,6 @@
 /**
- * La simulación guarda la imagen como la cámara: `uv` va de 0 a 1, con la y hacia abajo y sin
- * espejo. Las velocidades van en altos de imagen por segundo.
+ * The simulation stores the image like the camera: `uv` goes from 0 to 1, with y downwards and
+ * not mirrored. Velocities are in image heights per second.
  */
 export const VERTICES = `#version 300 es
 out vec2 uv;
@@ -18,23 +18,23 @@ uniform float aspecto;
 uniform vec2 celda;
 `;
 
-/** Cada punto busca de dónde venía lo que ahora tiene encima. Así es estable a cualquier paso. */
+/** Each point looks for where its current content came from. This makes it stable at any step. */
 export const ARRASTRAR = `${CABECERA}
 uniform sampler2D campo, velocidad;
 uniform float dt, queda, caida;
 void main() {
   vec2 v = texture(velocidad, uv).xy;
-  // Al borrar, cada columna cae a su ritmo y deja chorretones.
+  // While erasing, each column falls at its own pace and leaves drips.
   float x = uv.x * aspecto;
   v.y += caida * (1.0 + 0.2 * sin(x * 7.0) + 0.12 * sin(x * 17.0 + 1.3));
   vec2 origen = uv - dt * v / vec2(aspecto, 1.0);
-  // Por arriba entra lienzo limpio.
+  // Clean canvas comes in from the top.
   color = caida > 0.0 && origen.y < 0.0 ? vec4(0.0) : texture(campo, origen) * queda;
 }`;
 
 /**
- * Una pincelada: el tramo entre dos posiciones de la yema. Sin él, un gesto rápido haría puntos.
- * La opacidad dice cuánto sustituye a lo que hay debajo.
+ * A brushstroke: the segment between two fingertip positions. Without it, a fast gesture would
+ * leave dots. The opacity says how much it replaces what is underneath.
  */
 export const TRAZO = `${CABECERA}
 uniform vec4 tramo, valor;
@@ -56,7 +56,7 @@ void main() {
   color = vec4((der - izq - aba + arr) * 0.5, 0.0, 0.0, 1.0);
 }`;
 
-/** La malla borra los remolinos pequeños. Aquí se les devuelve parte de su fuerza. */
+/** The grid wipes out small swirls. Here they get part of their strength back. */
 export const REMOLINOS = `${CABECERA}
 uniform sampler2D velocidad, rotacion;
 uniform float dt, fuerza, cuajo;
@@ -68,13 +68,13 @@ void main() {
   vec2 f = vec2(aba - arr, izq - der);
   f *= texture(rotacion, uv).x * fuerza * dt / (length(f) + 1e-4);
   vec2 v = texture(velocidad, uv).xy;
-  // Casi parada no se le da más fuerza: si no, el dibujo herviría sin llegar a quedarse quieto.
+  // Almost still, it gets no extra strength: otherwise the drawing would simmer and never settle.
   v += f * smoothstep(0.02, 0.15, length(v));
-  // La pintura espesa no fluye con un empujón pequeño: por debajo de él se cuaja del todo.
+  // Thick paint does not flow with a small push: below it, it sets completely.
   color = vec4(v * max(0.0, 1.0 - cuajo * dt / max(length(v), 1e-5)), 0.0, 1.0);
 }`;
 
-/** Cuánto entra o sale de cada celda. En los bordes rebota: la pintura no se escapa. */
+/** How much enters or leaves each cell. At the edges it bounces: the paint does not escape. */
 export const DIVERGENCIA = `${CABECERA}
 uniform sampler2D velocidad;
 void main() {
@@ -86,7 +86,7 @@ void main() {
   color = vec4((der - izq + aba - arr) * 0.5, 0.0, 0.0, 1.0);
 }`;
 
-/** Un repaso del cálculo de la presión. Cada uno la acerca un poco a la correcta. */
+/** One pass of the pressure computation. Each brings it a little closer to the right one. */
 export const PRESION = `${CABECERA}
 uniform sampler2D presion, divergencia;
 void main() {
@@ -97,7 +97,7 @@ void main() {
   color = vec4((suma - texture(divergencia, uv).x) * 0.25, 0.0, 0.0, 1.0);
 }`;
 
-/** Resta la presión: el fluido ya no se comprime, y al empujarlo se aparta y hace remolinos. */
+/** Subtracts the pressure: the fluid no longer compresses, and when pushed it parts and swirls. */
 export const CORREGIR = `${CABECERA}
 uniform sampler2D velocidad, presion;
 void main() {
@@ -107,7 +107,7 @@ void main() {
   color = vec4(texture(velocidad, uv).xy - 0.5 * cuesta, 0.0, 1.0);
 }`;
 
-/** La cantidad de pintura hace de altura: de ella salen el relieve, el brillo y la sombra. */
+/** The amount of paint acts as height: relief, shine and shadow come from it. */
 export const ACABADO = `${CABECERA}
 uniform sampler2D video, pintura;
 uniform vec3 yemas[10];
@@ -121,7 +121,7 @@ float altura(vec2 p) {
 }
 vec3 relieve(vec4 t) {
   vec2 e = 0.0022 / vec2(aspecto, 1.0);
-  // La pantalla refleja la imagen: la luz se calcula ya en espejo para que venga de la izquierda.
+  // The screen mirrors the image: light is computed already mirrored so it comes from the left.
   vec3 n = normalize(vec3(
     altura(uv + vec2(e.x, 0.0)) - altura(uv - vec2(e.x, 0.0)),
     altura(uv + vec2(0.0, e.y)) - altura(uv - vec2(0.0, e.y)),
@@ -138,9 +138,9 @@ void main() {
   vec3 fondo = mix(texture(video, uv).rgb * 0.72, vec3(0.95, 0.93, 0.89), limpio);
   float sombra = smoothstep(0.12, 0.45, texture(pintura, uv + vec2(0.006, -0.012)).a);
   vec3 c = fondo * (1.0 - 0.5 * sombra);
-  // Sin pintura no hay relieve que calcular, y al principio casi todo el lienzo está vacío.
+  // Without paint there is no relief to compute, and at first almost all the canvas is empty.
   if (t.a > 0.16) c = mix(c, relieve(t), smoothstep(0.16, 0.24, t.a));
-  // La pintura tapa las manos: un punto por yema dice dónde está y si suelta color.
+  // The paint covers the hands: a dot per fingertip shows where it is and if it paints.
   for (int i = 0; i < 10; i++) {
     if (yemas[i].z <= 0.0) continue;
     float d = length((uv - yemas[i].xy) * vec2(aspecto, 1.0));
@@ -148,7 +148,7 @@ void main() {
     c = mix(c, vec3(1.0), smoothstep(r + 0.0015, r, d));
     c = mix(c, tonos[i], smoothstep(r - 0.003, r - 0.0045, d));
   }
-  // Un aro que se cierra alrededor de cada puño avisa de que se va a borrar.
+  // A ring closing around each fist warns that the drawing is about to be erased.
   for (int i = 0; i < 2 && avance > 0.0; i++) {
     vec2 d = uv * vec2(aspecto, 1.0) - (i == 0 ? punos.xy : punos.zw);
     float vuelta = atan(-d.x, -d.y) / 6.2832;

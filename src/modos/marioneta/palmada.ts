@@ -2,23 +2,23 @@ import type { Punto } from './cuerpo';
 import type { MarionetaVisible } from './marionetas';
 
 export interface Palmada extends Punto {
-  /** De 0, recién dada, a 1, apagada. */
+  /** From 0, just clapped, to 1, faded. */
   edad: number;
 }
 
 /**
- * De muñeca a muñeca, en altos de imagen: a esta distancia se tocan los dedos, y a esta otra pueden
- * volver a chocar. Muy separadas, para que el balanceo no cuente como otra palmada.
+ * Wrist to wrist, in image heights: the fingers touch at this distance, and at the other one they
+ * can clap again. Far apart, so that swinging does not count as another clap.
  */
 const TOCAR = 0.065;
 const SEPARAR = 0.15;
 const DURA = 480;
 
-/** Cuando dos marionetas se chocan las manos. */
+/** When two puppets high-five. */
 export class Palmadas {
   private juntas = false;
   private vivas: Palmada[] = [];
-  /** Las de la última actualización. */
+  /** Those of the last update. */
   nuevas: Palmada[] = [];
 
   actualizar([una, otra]: readonly MarionetaVisible[], dt: number): readonly Palmada[] {
@@ -49,7 +49,7 @@ export class Palmadas {
   }
 }
 
-/** Estrella de cómic que se abre y se vacía, con chispas alrededor. */
+/** Comic star that opens and hollows out, with sparks around it. */
 export function dibujarPalmada(ctx: CanvasRenderingContext2D, { x, y, edad }: Palmada): void {
   const abre = 1 - (1 - edad) ** 3;
   const radio = 0.035 + 0.075 * abre;

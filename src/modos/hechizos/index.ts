@@ -24,7 +24,7 @@ export function crear(): Modo {
   const pistolas = new Pistolas();
   const balas = new Balas();
   const escena: Escena = { escudos: [], fuegos: [], rayos: [], balas: [], impactos: [] };
-  /** Cada hechizo se explica hasta que sale por primera vez. */
+  /** Each spell is explained until it is cast for the first time. */
   const pendientes = new Map([
     ['escudo', 'Escudo: enseña la palma abierta y mantenla quieta'],
     ['fuego', 'Fuego: cierra el puño segundo y medio y ábrelo'],
@@ -65,7 +65,7 @@ export function crear(): Modo {
     actualizar(manos, dt) {
       tiempo += dt / 1000;
       const aspecto = video.videoWidth / video.videoHeight;
-      // Cada mano sostiene un solo hechizo: manda el que ya esté en marcha.
+      // Each hand holds a single spell: whichever is already under way wins.
       escena.fuegos = fuegos.actualizar(
         manos, aspecto, dt, (id) => rayos.ocupada(id) || pistolas.ocupada(id),
       );
@@ -91,7 +91,7 @@ export function crear(): Modo {
           const escudo = escena.escudos.find((e) => e.id === g.id);
           if (escudo) sonido.golpearEscudo(g, escudo.x, lado);
         }
-        // Recién hechos: los demás ya han empezado a apagarse.
+        // Freshly cast: the others have already started to fade.
         for (const i of balas.impactos) if (i.fuerza === 1) sonido.rebotar(i, lado);
         sonido.sostener(escena, aspecto, tiempo, lado);
       }
@@ -125,7 +125,7 @@ export function crear(): Modo {
   };
 }
 
-/** Una bala quieta en la punta del dedo: avisa de que bajar el pulgar va a disparar. */
+/** A still bullet at the fingertip: a warning that lowering the thumb will shoot. */
 function mira({ x, y, tamano, doble }: Pistola): BalaVisible {
   const punta = { x, y };
   return { a: punta, b: punta, grosor: tamano * (doble ? 0.32 : 0.18), fuerza: 0.7, cabeza: true };

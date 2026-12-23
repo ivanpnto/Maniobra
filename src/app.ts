@@ -11,7 +11,7 @@ import type { Lado } from './base/seguimiento';
 import { crearMenu } from './menu/menu';
 import { CATALOGO, type FichaModo } from './modos/catalogo';
 
-/** Tras una pausa larga (pestaña oculta) no se intenta recuperar el tiempo perdido. */
+/** After a long pause (hidden tab), the lost time is not made up. */
 const DT_MAXIMO = 100;
 
 export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: Detector): void {
@@ -79,7 +79,7 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
     if (e.key.toLowerCase() === 'd' && !e.repeat) diagnostico.alternar();
   });
   cerrar();
-  // Sin esto la imagen se quedaría congelada sin ninguna explicación.
+  // Without this, the image would freeze with no explanation.
   alPerderCamara(video, () => cerrar('La cámara se ha desconectado. Conéctala y recarga la página'));
 
   let ultimaImagen = -1;
@@ -91,7 +91,7 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
     const dt = Math.min(DT_MAXIMO, Math.max(0, ahora - anterior));
     anterior = ahora;
 
-    // La pantalla suele ir más rápida que la cámara: cada imagen se analiza como mucho una vez.
+    // The screen is usually faster than the camera: each image is analyzed at most once.
     const imagenNueva =
       video.currentTime !== ultimaImagen && video.readyState >= video.HAVE_CURRENT_DATA;
     if (imagenNueva) {

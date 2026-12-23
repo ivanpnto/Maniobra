@@ -6,7 +6,7 @@ const archivos = import.meta.glob('../src/modos/*/**/*.ts', {
   import: 'default',
 }) as Record<string, string>;
 
-// La norma del proyecto, comprobada: un modo no conoce a otro, ni la cámara, ni MediaPipe.
+// The project's rule, enforced: a mode does not know another one, the camera or MediaPipe.
 test.each(Object.entries(archivos))('%s solo usa su carpeta y la base', (ruta, codigo) => {
   const modo = ruta.split('/')[3]!;
   for (const [, destino] of codigo.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {

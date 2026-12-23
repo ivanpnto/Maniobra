@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Calidad } from '../src/base/calidad';
 
-/** Un equipo que da esas imágenes por segundo en cada nivel. */
+/** A computer that delivers those frames per second at each level. */
 function usar(c: Calidad, ritmos: [number, number, number], segundos: number): number[] {
   const niveles: number[] = [];
   for (let t = 0; t < segundos * 1000; ) {

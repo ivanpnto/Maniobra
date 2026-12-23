@@ -1,4 +1,4 @@
-/** Las partes que se mueven. A es el lado del índice y B el del meñique. */
+/** The moving parts. A is the side of the index finger and B that of the little finger. */
 export const PARTES = [
   'cabeza', 'hombroA', 'hombroB', 'caderaA', 'caderaB',
   'codoA', 'codoB', 'manoA', 'manoB', 'rodillaA', 'rodillaB', 'pieA', 'pieB',
@@ -10,7 +10,7 @@ export interface Punto {
   y: number;
 }
 
-/** El muñeco en reposo, en altos de imagen y desde el centro de la cabeza. */
+/** The puppet at rest, in image heights and from the center of the head. */
 export const REPOSO: Record<Parte, Punto> = {
   cabeza: { x: 0, y: 0 },
   hombroA: { x: 0.038, y: 0.068 },
@@ -27,7 +27,7 @@ export const REPOSO: Record<Parte, Punto> = {
   pieB: { x: -0.036, y: 0.325 },
 };
 
-/** Piezas rígidas. El tronco lleva las diagonales, y así no se pliega. */
+/** Rigid pieces. The torso has the diagonals, so it does not fold. */
 const PALOS: [Parte, Parte][] = [
   ['cabeza', 'hombroA'], ['cabeza', 'hombroB'], ['hombroA', 'hombroB'],
   ['caderaA', 'caderaB'], ['hombroA', 'caderaA'], ['hombroB', 'caderaB'],
@@ -36,49 +36,49 @@ const PALOS: [Parte, Parte][] = [
   ['caderaA', 'rodillaA'], ['rodillaA', 'pieA'], ['caderaB', 'rodillaB'], ['rodillaB', 'pieB'],
 ];
 const LARGO = PALOS.map(([a, b]) => distancia(REPOSO[a], REPOSO[b]));
-/** Lo que pesa cada parte: con el tronco pesado, un brazo no arrastra al muñeco entero. */
+/** How much each part weighs: with a heavy torso, an arm does not drag the whole puppet. */
 const PESO: Record<Parte, number> = {
   cabeza: 3, hombroA: 3, hombroB: 3, caderaA: 3, caderaB: 3, codoA: 1, codoB: 1,
   manoA: 1, manoB: 1, rodillaA: 1, rodillaB: 1, pieA: 1.2, pieB: 1.2,
 };
 
-/** Altos de imagen por segundo al cuadrado. */
+/** Image heights per second squared. */
 const GRAVEDAD = 2.6;
 /**
- * Freno del aire, por segundo. Sin él, el muñeco no dejaría de balancearse; suelto apenas lo hay,
- * para que caiga a plomo.
+ * Air drag, per second. Without it, the puppet would never stop swinging; when released there is
+ * hardly any, so that it drops straight down.
  */
 const AIRE = 7;
 const AIRE_SUELTO = 0.8;
-/** Pasos cortos y siempre iguales, en segundos: se mueve igual a cualquier velocidad de pantalla. */
+/** Short steps, always equal, in seconds: it moves the same at any screen refresh rate. */
 const PASO = 1 / 480;
 const REPASOS = 6;
 /**
- * Parte del error que corrige en cada repaso el hilo de una mano o una rodilla. Es más blando que
- * los huesos: en una sacudida cede el hilo, y no se estira el brazo.
+ * Share of the error that the string of a hand or knee corrects in each pass. It is softer than
+ * the bones: in a jolt the string gives way, and the arm does not stretch.
  */
 const CEDE = 0.15;
-/** Nada va más deprisa: un salto del detector no lo hace estallar. */
+/** Nothing goes faster: a detector jump does not blow it up. */
 const TOPE = 6;
 
-/** Un hilo tira, pero no empuja: solo actúa cuando está tenso. */
+/** A string pulls but does not push: it only acts when taut. */
 export interface Hilo extends Punto {
   parte: Parte;
   largo: number;
 }
 
-/** Un choque contra el suelo, con fuerza de 0 a 1. */
+/** An impact against the floor, with strength from 0 to 1. */
 export interface Golpe {
   parte: Parte;
   fuerza: number;
 }
-/** Altos de imagen por segundo: más despacio, el hueso se apoya sin sonar. */
+/** Image heights per second: any slower, and the bone lands silently. */
 const CHOCAR = 0.3;
-/** Milisegundos antes de que el mismo hueso vuelva a sonar. */
+/** Milliseconds before the same bone can sound again. */
 const ENTRE_GOLPES = 140;
 
 interface Nodo extends Punto {
-  /** Lo que falta para que pueda volver a sonar. */
+  /** Time left until it can sound again. */
   mudo: number;
   antesX: number;
   antesY: number;
@@ -86,13 +86,13 @@ interface Nodo extends Punto {
 
 export class Cuerpo {
   readonly puntos = {} as Record<Parte, Nodo>;
-  /** Los de la última actualización. */
+  /** Those of the last update. */
   golpes: Golpe[] = [];
-  /** Nadie sujeta los hilos. */
+  /** Nobody is holding the strings. */
   suelto = false;
   private sobra = 0;
 
-  /** `lado` pone la parte A a la derecha, con 1, o a la izquierda, con -1. */
+  /** `lado` puts part A on the right, with 1, or on the left, with -1. */
   constructor(x: number, y: number, lado: 1 | -1 = 1) {
     for (const parte of PARTES) {
       const p = { x: x + REPOSO[parte].x * lado, y: y + REPOSO[parte].y };
@@ -100,20 +100,20 @@ export class Cuerpo {
     }
   }
 
-  /** `suelo`, en altos de imagen. Los hilos se mueven poco a poco desde donde estaban. */
+  /** `suelo`, in image heights. The strings move gradually from where they were. */
   actualizar(antes: readonly Hilo[], hilos: readonly Hilo[], suelo: number, dt: number): void {
     this.golpes = [];
     for (const parte of PARTES) this.puntos[parte].mudo -= dt;
     this.sobra += dt / 1000;
     const pasos = Math.floor(this.sobra / PASO);
     this.sobra -= pasos * PASO;
-    // El aire se mueve con la mano: así frena el balanceo, pero no deja al muñeco atrás.
+    // The air moves with the hand: it damps the swinging without leaving the puppet behind.
     const [desde, hasta] = this.suelto ? [] : [antes[0], hilos[0]];
     const vientoX = desde && hasta ? (hasta.x - desde.x) / pasos : 0;
     const vientoY = desde && hasta ? (hasta.y - desde.y) / pasos : 0;
     for (let i = 1; i <= pasos; i++) {
       this.mover(vientoX, vientoY);
-      // Unir una pieza descoloca un poco a sus vecinas: repasarlas reparte el error.
+      // Joining a piece shifts its neighbors a little: going over them spreads the error.
       for (let r = 0; r < REPASOS; r++) {
         hilos.forEach((hilo, n) => this.tirar(antes[n] ?? hilo, hilo, i / pasos));
         PALOS.forEach(([a, b], n) => this.unir(a, b, LARGO[n]!));
@@ -122,13 +122,13 @@ export class Cuerpo {
     }
   }
 
-  /** En altos de imagen por segundo. */
+  /** In image heights per second. */
   velocidad(parte: Parte): number {
     const n = this.puntos[parte];
     return Math.hypot(n.x - n.antesX, n.y - n.antesY) / PASO;
   }
 
-  /** De 0 a 1: lo deprisa que se mueven manos y pies respecto al tronco. */
+  /** From 0 to 1: how fast hands and feet move relative to the torso. */
   agitacion(): number {
     const { hombroA, ...n } = this.puntos;
     const rapidez = [n.manoA, n.manoB, n.pieA, n.pieB].map((p) =>
@@ -194,7 +194,7 @@ export class Cuerpo {
         this.golpes.push({ parte, fuerza: Math.min(1, caida / 1.5) });
       }
       n.y = suelo;
-      // Roza: puede arrastrar los pies, pero no patina.
+      // Friction: it can drag its feet, but it does not skate.
       n.antesX = n.x - (n.x - n.antesX) * 0.96;
       n.antesY = n.y;
     }

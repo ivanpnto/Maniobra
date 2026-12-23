@@ -2,12 +2,12 @@ import { Grafica } from '../../base/grafica';
 import { RADIO, type Pelota } from './juego';
 import { CUADRADO, FONDO, PELOTA } from './shaders';
 
-/** Radios que ocupa el cuadrado de cada pelota, con su estela. */
+/** Radii covered by each ball's quad, including its trail. */
 const BORDE = 5;
-/** Una por pelota: roja, amarilla y azul, que se distinguen también con daltonismo. */
+/** One per ball: red, yellow and blue, which can also be told apart with color blindness. */
 export const COLORES = [[0.93, 0.27, 0.2], [1, 0.78, 0.16], [0.2, 0.55, 0.95]] as const;
 
-/** La cámara tal cual, con las pelotas encima. */
+/** The camera as it is, with the balls on top. */
 export class Dibujo {
   private readonly grafica: Grafica;
   private readonly fondo: WebGLProgram;
@@ -25,7 +25,7 @@ export class Dibujo {
         gl.getUniformLocation(this.pelota, n),
       ]),
     );
-    // Los colores ya salen multiplicados por su opacidad.
+    // Colors already come multiplied by their opacity.
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
@@ -33,7 +33,7 @@ export class Dibujo {
     this.grafica.cargar(video, escala);
   }
 
-  /** `tiempo`, en segundos. */
+  /** `tiempo`, in seconds. */
   dibujar(pelotas: readonly Pelota[], tiempo: number): void {
     this.grafica.comprobar();
     const { gl } = this.grafica;
@@ -49,15 +49,15 @@ export class Dibujo {
     gl.uniform1f(borde!, BORDE);
     gl.uniform2f(medio!, RADIO / aspecto, RADIO);
     pelotas.forEach((p, i) => {
-      // La que espera flota y late, para invitar a cogerla.
+      // The waiting one floats and pulses, inviting you to catch it.
       const espera = p.estado === 'espera';
       const y = p.y + (espera ? Math.sin(tiempo * 2.2) * 0.012 : 0);
-      // Y tiembla cuando está a punto de caer.
+      // And it shakes when it is about to fall.
       const x = p.x + Math.sin(tiempo * 45) * 0.008 * Math.max(0, p.prisa * 2 - 1);
       gl.uniform2f(centro!, x / aspecto, y);
       gl.uniform3fv(color!, COLORES[i % COLORES.length]!);
       gl.uniform2f(estela!, (p.vx * 0.1) / RADIO, (p.vy * 0.1) / RADIO);
-      // Se aplasta y rebota un par de veces antes de quedarse quieta, como si fuera de goma.
+      // It squashes and bounces a couple of times before settling, as if made of rubber.
       gl.uniform1f(aplaste!, p.golpe * p.golpe * Math.cos((1 - p.golpe) * 9) * 0.32);
       gl.uniform1f(opacidad!, espera ? 0.88 + 0.12 * Math.sin(tiempo * 4) : 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

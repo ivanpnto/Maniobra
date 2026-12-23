@@ -1,13 +1,13 @@
 import type { Altavoz } from '../../base/altavoz';
 
-/** Do, re, mi, sol, la: cualquier combinación suena bien, se coja como se coja. */
+/** C, D, E, G, A: any combination sounds good, however they are caught. */
 const ESCALA = [0, 2, 4, 7, 9];
 
-/** `lado`, de -1 a 1: suena por donde está la pelota y se sabe qué mano ha sido sin mirarla. */
+/** `lado`, from -1 to 1: it sounds where the ball is, which tells you the hand without looking. */
 export class Sonido {
   constructor(private readonly altavoz: Altavoz) {}
 
-  /** Un «pop» que sube por la escala con la racha. */
+  /** A "pop" that climbs the scale with the streak. */
   coger(racha: number, lado: number): void {
     const paso = racha % (ESCALA.length * 2);
     const semitonos = ESCALA[paso % ESCALA.length]! + 12 * Math.floor(paso / ESCALA.length);
@@ -15,7 +15,7 @@ export class Sonido {
     this.altavoz.tono({ desde: nota * 0.6, hasta: nota, glisa: 0.04, dura: 0.2, volumen: 1.6, lado });
   }
 
-  /** Un soplido suave: se oye en cada lanzamiento y no debe cansar. */
+  /** A soft puff: it is heard on every throw and must not get tiring. */
   lanzar(lado: number): void {
     this.altavoz.soplo({
       filtro: 'bandpass', cierre: 3, desde: 500, hasta: 2200, glisa: 0.2, dura: 0.26, volumen: 2.4, lado,

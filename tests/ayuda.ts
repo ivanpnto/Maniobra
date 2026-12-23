@@ -1,6 +1,6 @@
 import type { ManoDetectada, PuntoMano } from '../src/base/detector';
 
-/** Mano esquemática centrada en (x, y); `apertura` separa pulgar e índice. */
+/** Schematic hand centered at (x, y); `apertura` separates thumb and index. */
 export function mano(x: number, y: number, derecha: number, apertura = 0.1): ManoDetectada {
   const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x, y, z: 0 }));
   puntos[0] = { x, y: y + 0.1, z: 0 };

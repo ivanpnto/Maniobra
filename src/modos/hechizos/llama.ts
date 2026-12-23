@@ -1,26 +1,26 @@
-/** Milisegundos de puño antes de que asome la energía: un puño de paso no hace nada. */
+/** Milliseconds of fist before the energy shows: a passing fist does nothing. */
 const ESPERA = 600;
 const CARGA = 900;
-/** Con esta parte de la carga ya prende; exigirla entera castigaría a quien abre pronto. */
+/** This share of the charge lights it; asking for all of it would punish opening early. */
 const MINIMO = 0.8;
-/** Abrir la mano pasa por posturas intermedias; quedarse más tiempo en ellas cancela la carga. */
+/** Opening the hand goes through intermediate poses; staying in them longer cancels the charge. */
 const A_MEDIAS = 400;
 const PRENDER = 450;
 const CONSUMIR = 550;
-/** Sin una palma debajo se apaga deprisa: flotando sola parecería una pegatina. */
+/** Without a palm underneath it goes out quickly: floating alone, it would look like a sticker. */
 const EXTINGUIR = 220;
-/** Lo que aguanta mientras la mano cambia de postura, por si solo ha sido un temblor. */
+/** How long it holds while the hand changes pose, in case it was only a tremor. */
 const SIN_PALMA = 180;
-/** Un fallo de detección más corto que esto no cambia nada. */
+/** A detection failure shorter than this changes nothing. */
 const GRACIA = 200;
 
-/** `palma`: abierta y en posición de sostener la llama. `otro`: cualquier otra postura. */
+/** `palma`: open and able to hold the flame. `otro`: any other pose. */
 export type Gesto = 'puno' | 'palma' | 'otro' | 'ausente';
 
 /**
- * La vida de una llama: el puño la carga, al abrir la mano prende y otro puño la consume.
- * También se apaga si la palma deja de sostenerla.
- * Tras consumirse hay que abrir la mano: si no, el mismo puño empezaría a cargar otra.
+ * The life of a flame: the fist charges it, opening the hand lights it and another fist ends it.
+ * It also goes out if the palm stops holding it.
+ * After that the hand must open: otherwise the same fist would start charging another one.
  */
 export class Llama {
   private estado: 'reposo' | 'cargando' | 'encendida' | 'consumida' = 'reposo';
@@ -31,17 +31,17 @@ export class Llama {
   private fuego = 0;
   private apagado = CONSUMIR;
 
-  /** De 0 a 1: energía que sale del puño. */
+  /** From 0 to 1: energy coming out of the fist. */
   get carga(): number {
     return this.energia;
   }
 
-  /** De 0 a 1: tamaño de la llama. */
+  /** From 0 to 1: size of the flame. */
   get fuerza(): number {
     return this.fuego;
   }
 
-  /** La mano está ocupada con fuego y no puede invocar un escudo. */
+  /** The hand is busy with fire and cannot summon a shield. */
   get activa(): boolean {
     return this.estado !== 'reposo' || this.fuego > 0;
   }
@@ -61,7 +61,7 @@ export class Llama {
 
     switch (this.estado) {
       case 'reposo':
-        // Al fallar se vacía deprisa, no de golpe: un fallo de detección no obliga a repetir.
+        // On failure it drains quickly, not at once: a detection failure does not force a restart.
         this.enPuno = Math.max(0, this.enPuno + (gesto === 'puno' ? dt : -dt * 3));
         if (this.enPuno > ESPERA) this.estado = 'cargando';
         break;
@@ -86,7 +86,7 @@ export class Llama {
     }
     if (this.estado !== 'reposo') this.enPuno = 0;
 
-    // Solo carga el puño cerrado: a medio abrir, la energía se queda como está.
+    // Only a closed fist charges: half open, the energy stays as it is.
     if (this.estado !== 'cargando' || gesto === 'puno') {
       this.energia = acercar(this.energia, this.estado === 'cargando', dt / CARGA, dt / 300);
     }

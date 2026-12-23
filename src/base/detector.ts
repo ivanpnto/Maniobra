@@ -1,28 +1,28 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import { dibujaPorSoftware } from './grafica';
 
-/** Coordenadas de 0 a 1 respecto a la imagen, sin espejo. */
+/** Coordinates from 0 to 1 relative to the image, not mirrored. */
 export interface Punto {
   x: number;
   y: number;
 }
 
-/** Punto de una mano. `z` es la profundidad en la escala de `x`: menor, más cerca de la cámara. */
+/** A point of a hand. `z` is the depth on the scale of `x`: lower is closer to the camera. */
 export interface PuntoMano extends Punto {
   z: number;
 }
 
-/** Una mano tal como sale del modelo, sin memoria de la imagen anterior. */
+/** A hand exactly as the model returns it, with no memory of the previous image. */
 export interface ManoDetectada {
-  /** Los 21 puntos de la mano, en el orden de MediaPipe. */
+  /** The 21 points of the hand, in MediaPipe order. */
   puntos: PuntoMano[];
-  /** Cuánto cree el modelo que es la derecha: de -1 (izquierda) a 1 (derecha). */
+  /** How sure the model is that it is the right hand: from -1 (left) to 1 (right). */
   derecha: number;
 }
 
 /**
- * Lo único que el resto del proyecto conoce de la detección.
- * MediaPipe puede cambiarse, o moverse a un worker, sin tocar a quien lo usa.
+ * The only thing the rest of the project knows about detection.
+ * MediaPipe can be replaced, or moved to a worker, without touching the code that uses it.
  */
 export interface Detector {
   readonly procesador: 'GPU' | 'CPU';
@@ -41,7 +41,7 @@ export async function crearDetector(): Promise<Detector> {
       numHands: 2,
     });
 
-  // Sin tarjeta gráfica, imitar una es unas cuatro veces más lento que calcular directamente.
+  // Without a graphics card, emulating one is about four times slower than computing directly.
   let procesador: 'GPU' | 'CPU' = dibujaPorSoftware() ? 'CPU' : 'GPU';
   let modelo: HandLandmarker;
   try {

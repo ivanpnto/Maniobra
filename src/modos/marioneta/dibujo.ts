@@ -6,7 +6,7 @@ type Ctx = CanvasRenderingContext2D;
 const TINTA = '#1d1718';
 const HUESO = '#fbf3df';
 const ORO = '#ffb703';
-/** Uno por mano, para distinguirlas de un vistazo. */
+/** One per hand, to tell them apart at a glance. */
 const TRAJES = [
   { tela: '#2b2440', color: '#e0355f', petalos: ['#1d9a8a', '#e0355f'], tocado: chistera },
   { tela: '#c2410c', color: '#1d9a8a', petalos: ['#f07f2e', '#7b4fc9'], tocado: corona },
@@ -17,10 +17,10 @@ const LADOS: { brazo: [Parte, Parte, Parte]; pierna: [Parte, Parte, Parte]; pie:
   { brazo: ['hombroB', 'codoB', 'manoB'], pierna: ['caderaB', 'rodillaB', 'pieB'], pie: -1 },
   { brazo: ['hombroA', 'codoA', 'manoA'], pierna: ['caderaA', 'rodillaA', 'pieA'], pie: 1 },
 ];
-/** Altura y media anchura de cada costilla, desde los hombros. */
+/** Height and half width of each rib, from the shoulders. */
 const COSTILLAS = [[0, 0.04], [0.018, 0.038], [0.036, 0.032], [0.053, 0.024]] as const;
 
-/** Un esqueleto de dibujo animado. Las medidas van en altos de imagen. */
+/** A cartoon skeleton. Measurements are in image heights. */
 export function dibujarMarioneta(ctx: Ctx, m: MarionetaVisible): void {
   const { puntos: p } = m;
   const traje = TRAJES[m.traje % TRAJES.length]!;
@@ -30,7 +30,7 @@ export function dibujarMarioneta(ctx: Ctx, m: MarionetaVisible): void {
   ctx.globalAlpha = m.opacidad;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // De atrás adelante: hilos, piernas, tronco, brazos y cabeza.
+  // From back to front: strings, legs, torso, arms and head.
   for (const h of m.hilos) hilo(ctx, h);
   for (const { pierna: [arriba, rodilla, abajo], pie: hacia } of LADOS) {
     hueso(ctx, p[arriba], p[rodilla], 0.0075);
@@ -41,7 +41,7 @@ export function dibujarMarioneta(ctx: Ctx, m: MarionetaVisible): void {
   for (const { brazo: [hombro, codo, muneca] } of LADOS) {
     hueso(ctx, p[hombro], p[codo], 0.0065);
     hueso(ctx, p[codo], p[muneca], 0.0058);
-    // El codo queda «abajo», así que los dedos se dibujan hacia arriba.
+    // The elbow ends up "below", so the fingers are drawn upwards.
     entre(ctx, p[muneca], p[codo], () => dedos(ctx));
   }
   entre(ctx, p.cabeza, hombros, () => cabeza(ctx, m.boca, traje));
@@ -57,7 +57,7 @@ function hilo(ctx: Ctx, { desde, hasta, comba }: HiloVisible): void {
   trazo(ctx, '#ffe9a8', 0.0022, '#0007', 0.005);
 }
 
-/** Caña con dos bolas en cada punta. El contorno va por fuera: se traza y luego se rellena. */
+/** Shaft with two knobs at each end. The outline goes outside: stroke first, then fill. */
 function hueso(ctx: Ctx, a: Punto, b: Punto, grosor: number): void {
   ctx.save();
   ctx.translate(a.x, a.y);
@@ -76,7 +76,7 @@ function hueso(ctx: Ctx, a: Punto, b: Punto, grosor: number): void {
 }
 
 function pie(ctx: Ctx, hacia: 1 | -1): void {
-  // Llega con la pierna hacia abajo: se le da la vuelta para que el talón quede en su sitio.
+  // It arrives with the leg pointing down: it is flipped so that the heel ends up in place.
   ctx.rotate(Math.PI);
   ctx.scale(hacia, 1);
   ctx.beginPath();
@@ -107,7 +107,7 @@ function tronco(ctx: Ctx, largo: number, traje: Traje): void {
   ctx.quadraticCurveTo(-0.034, largo + 0.016, -0.034, largo - 0.012);
   ctx.closePath();
   pintar(ctx, HUESO, 0.007);
-  // Columna y costillas.
+  // Spine and ribs.
   ctx.beginPath();
   ctx.moveTo(0, -0.02);
   ctx.lineTo(0, largo);
@@ -118,7 +118,7 @@ function tronco(ctx: Ctx, largo: number, traje: Traje): void {
     ctx.quadraticCurveTo(0, y - 0.012, ancho, y + 0.007);
     trazo(ctx, HUESO, 0.0068, TINTA, 0.0125);
   }
-  // Pajarita.
+  // Bow tie.
   ctx.beginPath();
   for (const lado of [-0.02, 0.02]) {
     ctx.moveTo(0, -0.004);
@@ -131,7 +131,7 @@ function tronco(ctx: Ctx, largo: number, traje: Traje): void {
   pintar(ctx, ORO, 0.003);
 }
 
-/** `boca`, de 0, cerrada, a 1, abierta del todo. */
+/** `boca`, from 0, closed, to 1, wide open. */
 function cabeza(ctx: Ctx, boca: number, traje: Traje): void {
   const baja = boca * 0.016;
   if (baja > 0.001) {
@@ -140,7 +140,7 @@ function cabeza(ctx: Ctx, boca: number, traje: Traje): void {
     ctx.fillStyle = TINTA;
     ctx.fill();
   }
-  // Mandíbula.
+  // Jaw.
   ctx.beginPath();
   ctx.moveTo(-0.021, 0.03 + baja);
   ctx.lineTo(0.021, 0.03 + baja);
@@ -148,7 +148,7 @@ function cabeza(ctx: Ctx, boca: number, traje: Traje): void {
   ctx.quadraticCurveTo(0, 0.056 + baja, -0.018, 0.05 + baja);
   ctx.closePath();
   pintar(ctx, HUESO, 0.007);
-  // Cráneo.
+  // Skull.
   ctx.beginPath();
   ctx.moveTo(-0.043, -0.008);
   ctx.bezierCurveTo(-0.05, -0.062, 0.05, -0.062, 0.043, -0.008);
@@ -172,7 +172,7 @@ function cabeza(ctx: Ctx, boca: number, traje: Traje): void {
     ctx.fillStyle = ORO;
     ctx.fill();
   });
-  // Nariz.
+  // Nose.
   ctx.beginPath();
   ctx.moveTo(0, 0.01);
   ctx.lineTo(0.006, 0.02);
@@ -180,7 +180,7 @@ function cabeza(ctx: Ctx, boca: number, traje: Traje): void {
   ctx.closePath();
   ctx.fillStyle = TINTA;
   ctx.fill();
-  // Dientes, arriba y abajo.
+  // Teeth, top and bottom.
   ctx.beginPath();
   for (let i = -2; i <= 2; i++) {
     ctx.moveTo(i * 0.0072, 0.026);
@@ -207,7 +207,7 @@ function chistera(ctx: Ctx, { tela, color }: { tela: string; color: string }): v
   pintar(ctx, tela, 0.005);
 }
 
-/** Flores de lado a lado de la frente, con la más grande en el centro. */
+/** Flowers from side to side of the forehead, with the largest in the center. */
 function corona(ctx: Ctx, { tela, color }: { tela: string; color: string }): void {
   const flores = [[-0.038, -0.03, 0.8], [0.038, -0.03, 0.8], [-0.021, -0.045, 0.95],
     [0.021, -0.045, 0.95], [0, -0.051, 1.25]] as const;
@@ -227,7 +227,7 @@ function corona(ctx: Ctx, { tela, color }: { tela: string; color: string }): voi
   });
 }
 
-/** Origen en `a` y `b` hacia abajo: así cada pieza se dibuja de pie. */
+/** Origin at `a` and `b` downwards: each piece is thus drawn upright. */
 function entre(ctx: Ctx, a: Punto, b: Punto, dibujar: (largo: number) => void): void {
   ctx.save();
   ctx.translate(a.x, a.y);

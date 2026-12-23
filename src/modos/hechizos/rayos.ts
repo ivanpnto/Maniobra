@@ -2,17 +2,17 @@ import type { Mano } from '../../base/manos';
 import type { RayoVisible } from './luz';
 import { medirPalma } from './palma';
 
-/** Milisegundos con los dos pellizcos antes de que salte: evita chispazos al pasar. */
+/** Milliseconds with both pinches before it strikes: avoids sparks in passing. */
 const ESPERA = 120;
 const SALTAR = 220;
 const APAGAR = 260;
-/** Un fallo de detección más corto que esto no corta el rayo. */
+/** A detection failure shorter than this does not cut the lightning. */
 const GRACIA = 200;
 const RETRASO = 35;
 
 type Extremo = { id: number; x: number; y: number };
 
-/** Un solo rayo, entre los dedos de las dos manos mientras ambas pellizcan. */
+/** A single bolt, between the fingers of both hands while they pinch. */
 export class Rayos {
   private extremos: [Extremo, Extremo] | undefined;
   private grosor = 0;
@@ -21,12 +21,12 @@ export class Rayos {
   private encendido = false;
   private fuerza = 0;
 
-  /** Manos que no pueden hacer otro hechizo. */
+  /** Hands that cannot cast another spell. */
   ocupada(id: number): boolean {
     return this.encendido && (this.extremos?.some((e) => e.id === id) ?? false);
   }
 
-  /** `ocupada` dice si una mano ya sostiene otro hechizo. */
+  /** `ocupada` tells whether a hand is already holding another spell. */
   actualizar(
     manos: readonly Mano[],
     aspecto: number,
@@ -50,7 +50,7 @@ export class Rayos {
     dt: number,
     ocupada: (id: number) => boolean,
   ): void {
-    // En un puño también se tocan pulgar e índice, pero eso es el gesto del fuego.
+    // In a fist, thumb and index also touch, but that is the fire gesture.
     const listas = manos.filter(
       (m) => m.pellizco && !ocupada(m.id) && !medirPalma(m, aspecto).puno,
     );
@@ -78,7 +78,7 @@ export class Rayos {
         falta = true;
         continue;
       }
-      // Abrir los dedos es una orden y corta al momento; perder la mano puede ser un fallo.
+      // Opening the fingers is an order and cuts at once; losing the hand may be a failure.
       if (!mano.pellizco) this.encendido = false;
       const destino = entreDedos(mano);
       extremo.x += (destino.x - extremo.x) * avance;

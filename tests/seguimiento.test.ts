@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Seguimiento } from '../src/base/seguimiento';
 import { mano } from './ayuda';
 
-const FOTOGRAMA = 60; // Ritmo real medido en el PC de referencia: unas 16 imágenes por segundo.
+const FOTOGRAMA = 60; // Real rate measured on the reference PC: about 16 images per second.
 const ver = (s: Seguimiento, manos: ReturnType<typeof mano>[], i: number) =>
   Object.fromEntries(
     s

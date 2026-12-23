@@ -22,7 +22,7 @@ export function crear(): Modo {
   let efecto: Efecto | undefined;
   let viendoOriginal = false;
   let marco: Marco | undefined;
-  /** Último tamaño del marco mientras las dos manos lo sujetan. */
+  /** Last size of the frame while both hands hold it. */
   let estirando: Zona | undefined;
   const estirado = new Estirado();
   const borde = document.createElement('div');
@@ -34,7 +34,7 @@ export function crear(): Modo {
   const filtros = grupo('imagen-filtros');
   const botones = EFECTOS.map((e) => {
     const b = boton(NOMBRES[e], () => {
-      // Pellizcar el filtro activo lo quita: no hace falta un botón «Ninguno».
+      // Pinching the active filter removes it: there is no need for a "None" button.
       efecto = efecto === e ? undefined : e;
       viendoOriginal = false;
       marcar();
@@ -73,7 +73,7 @@ export function crear(): Modo {
     const ventana = { ancho: innerWidth, alto: innerHeight };
     if (zona) {
       if (!estirando) {
-        // Sin filtro no se vería nada dentro del marco.
+        // Without a filter, nothing would be seen inside the frame.
         efecto ??= 'comic';
         viendoOriginal = false;
         marcar();
@@ -92,7 +92,7 @@ export function crear(): Modo {
     borde.hidden = !seVe;
     borde.classList.toggle('sujeto', zona !== undefined);
     if (!marco) return;
-    // Al reflejar la imagen, su lado derecho queda a la izquierda de la ventana.
+    // Mirroring the image puts its right side on the left of the window.
     const a = aVentana({ x: marco.x1, y: marco.y0 }, imagen, ventana);
     const b = aVentana({ x: marco.x0, y: marco.y1 }, imagen, ventana);
     borde.style.translate = `${a.x}px ${a.y}px`;
@@ -148,7 +148,7 @@ function iguales(a: Ajustes, b: Ajustes): boolean {
     a.brillo === b.brillo &&
     a.saturacion === b.saturacion &&
     a.efecto === b.efecto &&
-    // Cada cambio crea un marco nuevo, así que basta con comparar la referencia.
+    // Each change creates a new frame, so comparing the reference is enough.
     a.marco === b.marco
   );
 }

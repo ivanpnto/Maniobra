@@ -3,34 +3,34 @@ import { guardar, leer } from './memoria';
 const VOLUMEN = 0.35;
 
 export interface Tono {
-  /** Frecuencias en hercios, y segundos que tarda en ir de una a otra. */
+  /** Frequencies in hertz, and the seconds it takes to go from one to the other. */
   desde: number;
   hasta: number;
   glisa: number;
   dura: number;
   volumen: number;
-  /** De -1, izquierda, a 1, derecha. */
+  /** From -1, left, to 1, right. */
   lado: number;
   forma?: OscillatorType;
-  /** Segundos hasta que empieza. */
+  /** Seconds until it starts. */
   espera?: number;
 }
 
 export interface Soplo extends Tono {
   filtro: BiquadFilterType;
-  /** Cuánto se cierra el filtro alrededor de su frecuencia. */
+  /** How tightly the filter closes around its frequency. */
   cierre?: number;
 }
 
-/** Un sonido que dura mientras algo siga en pantalla y cambia con ello. */
+/** A sound that lasts while something stays on screen and changes with it. */
 export interface Voz {
   ajustar(estado: { volumen: number; frecuencia: number; lado: number }): void;
   parar(): void;
 }
 
 /**
- * Sonidos creados al momento, sin archivos: no hay descargas ni licencias. Cada modo abre el suyo
- * al entrar y lo cierra al salir. El silencio es común a todos y se recuerda.
+ * Sounds created on the fly, without files: no downloads or licenses. Each mode opens its own
+ * on entry and closes it on exit. Muting is shared by all of them and is remembered.
  */
 export class Altavoz {
   private readonly audio = new AudioContext();
@@ -40,11 +40,11 @@ export class Altavoz {
   private callado = leer('silencio') === 'si';
 
   constructor() {
-    // Cuando coinciden varios sonidos, el compresor evita que saturen.
+    // When several sounds overlap, the compressor keeps them from clipping.
     const compresor = this.audio.createDynamicsCompressor();
     this.salida.connect(compresor).connect(this.audio.destination);
     this.salida.gain.value = this.callado ? 0 : VOLUMEN;
-    // Con la pestaña oculta la web se detiene, y una voz sostenida se quedaría sonando.
+    // With the tab hidden the app stops, and a sustained voice would keep playing.
     document.addEventListener(
       'visibilitychange',
       () => void (document.hidden ? this.audio.suspend() : this.audio.resume()),
@@ -59,7 +59,7 @@ export class Altavoz {
   set silenciado(si: boolean) {
     this.callado = si;
     guardar('silencio', si ? 'si' : 'no');
-    // Un corte en seco se oye como un chasquido.
+    // An abrupt cut is heard as a click.
     this.salida.gain.setTargetAtTime(si ? 0 : VOLUMEN, this.audio.currentTime, 0.02);
   }
 
@@ -73,7 +73,7 @@ export class Altavoz {
     oscilador.stop(t + o.dura + 0.03);
   }
 
-  /** Ruido filtrado: aire, golpes, fuego. */
+  /** Filtered noise: air, hits, fire. */
   soplo(o: Soplo): void {
     const t = this.audio.currentTime + (o.espera ?? 0);
     const fuente = this.fuenteDeRuido();
@@ -86,7 +86,7 @@ export class Altavoz {
     fuente.stop(t + o.dura + 0.03);
   }
 
-  /** Empieza callada. Con `ruido` la frecuencia mueve el filtro; si no, la nota. */
+  /** Starts silent. With `ruido`, the frequency moves the filter; otherwise, the note. */
   voz(tipo: OscillatorType | 'ruido'): Voz {
     const { audio } = this;
     const volumen = audio.createGain();
@@ -128,7 +128,7 @@ export class Altavoz {
     void this.audio.close();
   }
 
-  /** Sube casi al instante y se apaga solo, colocado a un lado u otro. */
+  /** Rises almost instantly and fades on its own, placed to one side or the other. */
   private envolver(t: number, { dura, volumen, lado }: Tono): AudioNode {
     const forma = this.audio.createGain();
     forma.gain.setValueAtTime(0.0001, t);
@@ -147,7 +147,7 @@ export class Altavoz {
     return fuente;
   }
 
-  /** Dos segundos: más corto, al repetirse se le notaría el ritmo. */
+  /** Two seconds: any shorter and the loop would have an audible rhythm. */
   private crearRuido(): AudioBuffer {
     const { sampleRate } = this.audio;
     const buffer = this.audio.createBuffer(1, sampleRate * 2, sampleRate);
@@ -162,7 +162,7 @@ function deslizar(frecuencia: AudioParam, { desde, hasta, glisa }: Tono, t: numb
   frecuencia.exponentialRampToValueAtTime(hasta, t + glisa);
 }
 
-/** Nunca del todo a un lado: con auriculares resulta molesto. */
+/** Never fully to one side: it is unpleasant with headphones. */
 function limitar(lado: number): number {
   return Math.max(-1, Math.min(1, lado)) * 0.7;
 }

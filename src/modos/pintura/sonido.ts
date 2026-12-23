@@ -1,14 +1,14 @@
 import type { Altavoz, Voz } from '../../base/altavoz';
 import type { Trazo } from './pinceles';
 
-/** Altos de imagen por segundo a los que el murmullo suena a tope. */
+/** Image heights per second at which the murmur is loudest. */
 const RAPIDO = 1.4;
-/** Milisegundos: el sonido sigue al gesto, pero arrastra un poco, como la pintura. */
+/** Milliseconds: the sound follows the gesture but drags a little, like the paint. */
 const INERCIA = 90;
-/** Burbujas por segundo con la mano a toda velocidad. */
+/** Bubbles per second with the hand at full speed. */
 const BURBUJAS = 9;
 
-/** `lado`, de -1 a 1: suena por donde se está moviendo la pintura. */
+/** `lado`, from -1 to 1: it sounds where the paint is moving. */
 export class Sonido {
   private murmullo: Voz | undefined;
   private energia = 0;
@@ -21,10 +21,10 @@ export class Sonido {
     private readonly azar: () => number = Math.random,
   ) {}
 
-  /** Una vez por imagen, con los trazos de cada paso. Si no hay trazos, se va apagando. */
+  /** Once per frame, with the strokes of each step. Without strokes, it fades out. */
   mover(pasos: readonly Trazo[][], enLado: (x: number) => number, ms: number): void {
     this.pendiente += ms;
-    // En pantallas de más de 60 Hz hay imágenes sin ningún paso: no es que la mano se haya parado.
+    // On screens above 60 Hz some frames have no steps: that does not mean the hand has stopped.
     if (pasos.length === 0) return;
     const trazos = pasos.flat();
     const dt = this.pendiente;
@@ -33,7 +33,7 @@ export class Sonido {
     const rapideces = trazos.map(({ vx, vy }) => Math.hypot(vx, vy));
     const rapidez = Math.max(0, ...rapideces);
     const suma = rapideces.reduce((total, v) => total + v, 0);
-    // Los trazos rápidos mandan: suena por donde está la mano que se mueve.
+    // Fast strokes prevail: it sounds where the moving hand is.
     const centro = trazos.reduce((total, { x }, i) => total + (x * rapideces[i]!) / suma, 0);
     const avance = 1 - Math.exp(-dt / INERCIA);
     this.energia += (Math.min(1, rapidez / RAPIDO) - this.energia) * avance;
@@ -44,7 +44,7 @@ export class Sonido {
       this.murmullo = undefined;
       return;
     }
-    // Grave y con el filtro ondulando: suena a algo espeso y no a viento.
+    // Low and with a wavering filter: it sounds like something thick and not like wind.
     const onda = Math.sin(tiempo * 17) + Math.sin(tiempo * 29 + 2);
     this.murmullo ??= this.altavoz.voz('ruido');
     this.murmullo.ajustar({
@@ -55,7 +55,7 @@ export class Sonido {
     if (this.azar() < (energia * BURBUJAS * dt) / 1000) this.burbuja(energia * 0.5, lado);
   }
 
-  /** La pintura escurre: un chorro que se va apagando, con goterones. */
+  /** The paint drips: a stream that fades out, with thick drops. */
   borrar(): void {
     this.altavoz.soplo({
       filtro: 'lowpass', desde: 1100, hasta: 140, glisa: 1.1, dura: 1.3, volumen: 2.2, lado: 0,
@@ -71,7 +71,7 @@ export class Sonido {
     );
   }
 
-  /** Un «glup»: el tono sube al cerrarse la burbuja. */
+  /** A "gulp": the pitch rises as the bubble closes. */
   private burbuja(volumen: number, lado: number, espera = 0): void {
     const nota = 130 + 170 * this.azar();
     this.altavoz.tono({

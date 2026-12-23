@@ -2,22 +2,22 @@ import type { Calidad } from './calidad';
 import type { Mano } from './manos';
 
 export interface ContextoModo {
-  /** Espacio propio del modo. La base lo vacía al salir. */
+  /** The mode's own space. The base empties it on exit. */
   readonly contenedor: HTMLElement;
-  /** La cámara, para leer su imagen. Abrirla y cerrarla es cosa de la base. */
+  /** The camera, to read its image. Opening and closing it is up to the base. */
   readonly video: HTMLVideoElement;
-  /** Cuánto se puede gastar en dibujar. Cambia sobre la marcha: hay que mirarla en cada imagen. */
+  /** How much can be spent on drawing. It changes on the fly: check it on every frame. */
   readonly calidad: Pick<Calidad, 'nivel' | 'escala'>;
-  /** Se cancela al salir. Sirve para `addEventListener(…, { signal })` y `fetch`. */
+  /** Aborted on exit. Useful for `addEventListener(…, { signal })` and `fetch`. */
   readonly senal: AbortSignal;
 }
 
-/** Lo que debe cumplir un modo. La base no sabe nada más de él. */
+/** What a mode must fulfill. The base knows nothing else about it. */
 export interface Modo {
   iniciar(contexto: ContextoModo): void | Promise<void>;
-  /** Una vez por imagen de pantalla, con las manos visibles y los milisegundos pasados. */
+  /** Once per screen frame, with the visible hands and the elapsed milliseconds. */
   actualizar(manos: readonly Mano[], dt: number): void;
   dibujar(): void;
-  /** Debe parar todo lo que el modo haya puesto en marcha. */
+  /** Must stop everything the mode has started. */
   destruir(): void;
 }

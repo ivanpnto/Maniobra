@@ -2,10 +2,10 @@ import { Grafica } from '../../base/grafica';
 import { BALA, CUADRADO, ESCUDO, FONDO, FRANJA, FUEGO, IMPACTO, LUCES, RAYO } from './shaders';
 
 interface Visible {
-  /** Centro de 0 a 1 respecto a la imagen, sin espejo. */
+  /** Center from 0 to 1 relative to the image, not mirrored. */
   x: number;
   y: number;
-  /** Tamaño en fracción del alto de la imagen. */
+  /** Size as a fraction of the image height. */
   radio: number;
   carga: number;
   fuerza: number;
@@ -14,37 +14,37 @@ interface Visible {
 export interface EscudoVisible extends Visible {
   id: number;
   angulo: number;
-  /** De 0 a 1: cuánto vibra por un golpe, y de dónde le llegó. */
+  /** From 0 to 1: how much it vibrates from a hit, and where the hit came from. */
   golpe: number;
   anguloGolpe: number;
 }
 
 export interface FuegoVisible extends Visible {
-  /** Inclinación de -1 a 1, en coordenadas de la imagen. */
+  /** Tilt from -1 to 1, in image coordinates. */
   viento: number;
-  /** Cambia el ruido, para que dos llamas no bailen igual. */
+  /** Changes the noise, so that two flames do not dance alike. */
   semilla: number;
 }
 
 export interface RayoVisible {
-  /** Los dos pellizcos, de 0 a 1 respecto a la imagen y sin espejo. */
+  /** Both pinches, from 0 to 1 relative to the image and not mirrored. */
   a: { x: number; y: number };
   b: { x: number; y: number };
-  /** Tamaño de la palma en fracción del alto: da la escala de los quiebros. */
+  /** Palm size as a fraction of the height: it sets the scale of the zigzags. */
   grosor: number;
   fuerza: number;
-  /** Cierto mientras las manos lo sostienen; falso cuando se apaga. */
+  /** True while the hands hold it; false when it is fading. */
   saltando: boolean;
 }
 
 export interface BalaVisible {
-  /** Final de la estela y cabeza, de 0 a 1 respecto a la imagen y sin espejo. */
+  /** End of the trail and head, from 0 to 1 relative to the image and not mirrored. */
   a: { x: number; y: number };
   b: { x: number; y: number };
-  /** Radio del halo en fracción del alto. */
+  /** Halo radius as a fraction of the height. */
   grosor: number;
   fuerza: number;
-  /** Falso en la estela que queda atrás tras un rebote. */
+  /** False for the trail left behind after a bounce. */
   cabeza: boolean;
 }
 
@@ -52,7 +52,7 @@ export interface ImpactoVisible {
   x: number;
   y: number;
   radio: number;
-  /** De 1 a 0 según se apaga. */
+  /** From 1 to 0 as it fades. */
   fuerza: number;
   semilla: number;
 }
@@ -65,14 +65,14 @@ export interface Escena {
   impactos: readonly ImpactoVisible[];
 }
 
-/** Cuántos radios ocupa el cuadrado de cada hechizo, con su halo. */
+/** How many radii each spell's quad takes up, including its halo. */
 const BORDE_ESCUDO = 1.7;
 const BORDE_FUEGO = 3.2;
 const BORDE_RAYO = 1.6;
 const BORDE_BALA = 1.5;
 const BORDE_IMPACTO = 1.2;
 
-/** Dibuja la cámara a oscuras y suma encima la luz de cada hechizo. */
+/** Draws the darkened camera and adds the light of each spell on top. */
 export class Luz {
   private readonly grafica: Grafica;
   private readonly fondo: Shader;
@@ -91,7 +91,7 @@ export class Luz {
     this.rayo = new Shader(gl, this.grafica.programa(RAYO, FRANJA));
     this.bala = new Shader(gl, this.grafica.programa(BALA, FRANJA));
     this.impacto = new Shader(gl, this.grafica.programa(IMPACTO, CUADRADO));
-    // La luz se suma: donde se cruzan dos hechizos, brilla más.
+    // Light adds up: where two spells cross, it shines brighter.
     gl.blendFunc(gl.ONE, gl.ONE);
   }
 
@@ -99,7 +99,7 @@ export class Luz {
     this.grafica.cargar(video, escala);
   }
 
-  /** `tiempo`, en segundos. */
+  /** `tiempo`, in seconds. */
   dibujar(escena: Escena, tiempo: number): void {
     this.grafica.comprobar();
     const { gl } = this.grafica;
@@ -169,7 +169,7 @@ export class Luz {
   }
 }
 
-/** Los hechizos iluminan la habitación. Si hay más luces que sitio, sobran las balas. */
+/** Spells light up the room. If there are more lights than slots, bullets are dropped. */
 function luces(
   { fuegos, rayos, balas }: Escena,
   tiempo: number,
@@ -190,7 +190,7 @@ function luces(
       return { lugar: [b.b.x, b.b.y, b.grosor * 4], tono: [i * 0.35, i, i * 0.4] };
     }),
   ];
-  // Alcance 1 en las que sobran: su tono es negro, pero dividir entre 0 no vale.
+  // Range 1 for the unused ones: their color is black, but dividing by 0 is not valid.
   const lugares = new Float32Array(LUCES * 3).fill(1);
   const tonos = new Float32Array(LUCES * 3);
   todas.slice(0, LUCES).forEach(({ lugar, tono }, i) => {
@@ -200,7 +200,7 @@ function luces(
   return { lugares, tonos };
 }
 
-/** Un programa de WebGL que recuerda dónde está cada uno de sus parámetros. */
+/** A WebGL program that remembers where each of its parameters is. */
 class Shader {
   private readonly lugares = new Map<string, WebGLUniformLocation | null>();
 

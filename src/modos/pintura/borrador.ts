@@ -1,27 +1,27 @@
 import type { Lugar } from './pinceles';
 
-/** Milisegundos con los dos puños cerrados. Menos borraría dibujos sin querer. */
+/** Milliseconds with both fists closed. Any less would erase drawings by accident. */
 const SOSTENER = 1000;
-/** Milisegundos que tarda la pintura en irse. */
+/** Milliseconds the paint takes to leave. */
 const ESCURRIR = 1100;
-/** Altos de imagen por segundo al cuadrado: cae cada vez más deprisa. */
+/** Image heights per second squared: it falls faster and faster. */
 const PESO = 5;
 
-/** Decide cuándo se borra el lienzo y a qué velocidad cae la pintura. */
+/** Decides when the canvas is erased and how fast the paint falls. */
 export class Borrador {
-  /** Dónde están los puños mientras se mantiene el gesto, en altos de imagen. */
+  /** Where the fists are while the gesture is held, in image heights. */
   punos: readonly Lugar[] = [];
-  /** De 0 a 1. */
+  /** From 0 to 1. */
   avance = 0;
   private escurriendo = 0;
-  /** Tras borrar hay que abrir una mano: si no, volvería a empezar solo. */
+  /** After erasing, a hand must open: otherwise it would start again on its own. */
   private armado = true;
 
   get borrando(): boolean {
     return this.escurriendo > 0;
   }
 
-  /** Altos de imagen por segundo; 0 si no se está borrando. */
+  /** Image heights per second; 0 if nothing is being erased. */
   get caida(): number {
     return this.borrando ? ((ESCURRIR - this.escurriendo) / 1000) * PESO : 0;
   }
@@ -30,7 +30,7 @@ export class Borrador {
     this.escurriendo = Math.max(0, this.escurriendo - dt);
     const dos = punos.length === 2;
     if (!dos && this.avance === 0) this.armado = true;
-    // Baja poco a poco: si la cámara pierde un puño un instante, no hay que empezar de nuevo.
+    // It drops gradually: if the camera briefly loses a fist, there is no need to start over.
     this.avance = dos && this.armado
       ? Math.min(1, this.avance + dt / SOSTENER)
       : Math.max(0, this.avance - (2 * dt) / SOSTENER);

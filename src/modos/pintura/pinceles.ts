@@ -1,16 +1,16 @@
 import type { Mano } from '../../base/manos';
 
-/** Un tramo de pincelada, en altos de imagen y sin espejo. */
+/** A brushstroke segment, in image heights and not mirrored. */
 export interface Trazo {
   x0: number;
   y0: number;
   x: number;
   y: number;
-  /** Altos de imagen por segundo. */
+  /** Image heights per second. */
   vx: number;
   vy: number;
   color: number;
-  /** Un dedo doblado empuja la pintura, pero no suelta más. */
+  /** A bent finger pushes the paint but does not release any more. */
   pinta: boolean;
 }
 
@@ -24,26 +24,26 @@ export interface Yema extends Lugar {
   pinta: boolean;
 }
 
-/** Segundos de cada paso. Siempre igual: la pintura se mueve lo mismo en cualquier pantalla. */
+/** Seconds per step. Always the same: the paint moves equally on any screen. */
 export const PASO = 1 / 60;
-/** Tras un tirón no se recupera todo el tiempo perdido: solo alargaría el siguiente. */
+/** After a hiccup, not all the lost time is made up: that would only prolong the next one. */
 const PASOS_MAXIMOS = 4;
-/** Segundos que tarda en seguir a la yema: une las imágenes de la cámara y filtra el temblor. */
+/** Seconds it takes to follow the fingertip: joins the camera images and filters the tremor. */
 const RETRASO = 0.035;
-/** Altos de imagen. Un salto mayor es del detector, y dejaría una raya que nadie ha pintado. */
+/** Image heights. A bigger jump comes from the detector, and would leave a line nobody painted. */
 const SALTO = 0.3;
-/** Altos de imagen por segundo. Más deprisa, la pintura saldría disparada. */
+/** Image heights per second. Any faster and the paint would be flung away. */
 const VELOCIDAD = 2.5;
-/** Por debajo, el dedo está quieto y solo tiembla. */
+/** Below this, the finger is still and only trembling. */
 const QUIETO = 0.0004;
-/** Entre estos dos valores el dedo sigue como estaba: a medio doblar, el trazo no parpadea. */
+/** Between these two values the finger stays as it was: half bent, the stroke does not flicker. */
 const ESTIRADO = 0.97;
 const DOBLADO = 0.88;
-/** Del pulgar al nudillo del corazón, en palmas. Al señalar se apoya cerca, sin llegar a tocarlo. */
+/** From the thumb to the middle knuckle, in palms. It rests nearby when pointing. */
 const PULGAR_FUERA = 0.68;
 const PULGAR_DENTRO = 0.58;
 
-/** Punta y articulación con la que se compara. El pulgar va aparte. */
+/** Tip and the joint it is compared with. The thumb is handled separately. */
 const DEDOS = [
   [4, 0], [8, 6], [12, 10], [16, 14], [20, 18],
 ] as const;
@@ -53,10 +53,10 @@ interface Pincel {
   yemas: Yema[];
 }
 
-/** Convierte las manos en pinceladas. No sabe nada de la gráfica. */
+/** Turns hands into brushstrokes. It knows nothing about the GPU. */
 export class Pinceles {
   private pinceles = new Map<number, Pincel>();
-  /** Centro de cada mano con los cuatro dedos doblados; el pulgar da igual. */
+  /** Center of each hand with its four fingers bent; the thumb does not matter. */
   punos: Lugar[] = [];
   private sobra = 0;
 
@@ -64,7 +64,7 @@ export class Pinceles {
     return [...this.pinceles.values()].flatMap((p) => p.yemas);
   }
 
-  /** Devuelve los trazos de cada paso de la simulación; a menudo es solo uno. */
+  /** Returns the strokes of each simulation step; often there is only one. */
   actualizar(manos: readonly Mano[], aspecto: number, dt: number): Trazo[][] {
     const vivos = new Map<number, Pincel>();
     const destinos = manos.map((mano) => {
@@ -91,7 +91,7 @@ export class Pinceles {
 interface Lectura {
   x: number;
   y: number;
-  /** Lo estirado que está, y desde dónde cuenta como estirado y como doblado. */
+  /** How extended it is, and from where it counts as extended and as bent. */
   estirado: number;
   si: number;
   no: number;
@@ -104,7 +104,7 @@ function leer({ puntos }: Mano, aspecto: number): Lectura[] {
   return DEDOS.map(([punta, nudillo]) => {
     const { x, y } = puntos[punta]!;
     const lugar = { x: x * aspecto, y };
-    // El pulgar no se dobla hacia la muñeca: se cierra sobre la palma.
+    // The thumb does not bend towards the wrist: it closes over the palm.
     return nudillo === 0
       ? { ...lugar, estirado: d(punta, 9) / palma, si: PULGAR_FUERA, no: PULGAR_DENTRO }
       : { ...lugar, estirado: d(punta, 0) / (d(nudillo, 0) || 1e-6), si: ESTIRADO, no: DOBLADO };
@@ -112,21 +112,21 @@ function leer({ puntos }: Mano, aspecto: number): Lectura[] {
 }
 
 function nuevo(mano: Mano, lectura: Lectura[]): Pincel {
-  // Cada mano empieza la paleta en otro sitio: así dos dedos iguales no llevan el mismo color.
-  // Se decide al aparecer: aunque luego se corrija el lado, el trazo no cambia de color.
+  // Each hand starts the palette elsewhere: two equal fingers thus have different colors.
+  // It is decided on appearing: even if the side is corrected later, the stroke keeps its color.
   const giro = mano.lado === 'derecha' ? 0 : 2;
   const yemas = lectura.map(({ x, y }, i) => ({ x, y, color: (i + giro) % COLORES, pinta: false }));
   decidir(yemas, lectura);
   return { yemas };
 }
 
-/** Qué dedos sueltan pintura. */
+/** Which fingers release paint. */
 function decidir(yemas: Yema[], lectura: Lectura[]): void {
   yemas.forEach((yema, i) => {
     const { estirado, si, no } = lectura[i]!;
     yema.pinta = estirado > (yema.pinta ? no : si);
   });
-  // En un puño el pulgar queda por fuera y parece estirado: solo pinta si acompaña a otro dedo.
+  // In a fist the thumb stays outside and looks extended: it only paints alongside another finger.
   const [pulgar, ...resto] = yemas;
   if (!resto.some((yema) => yema.pinta)) pulgar!.pinta = false;
 }

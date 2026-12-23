@@ -33,13 +33,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 #app { position: fixed; inset: 0; overflow: hidden; }
 #escena, #escena > *, #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Las manos pasan por encima de los botones, como si los tocaran. */
+/* Hands pass over the buttons, as if touching them. */
 #lienzo { z-index: 1; pointer-events: none; }
-/* Vídeo y manos se reflejan juntos: los puntos se guardan siempre sin espejo. */
+/* Video and hands are mirrored together: points are always stored unmirrored. */
 #video, #sombra, #lienzo { object-fit: cover; transform: scaleX(-1); }
 
-/* En el menú la cámara queda casi a oscuras y las manos la iluminan (ver dibujo.ts).
-   Una capa encima cuesta mucho menos que filtrar el vídeo en cada imagen. */
+/* In the menu the camera is almost dark and the hands light it up (see dibujo.ts).
+   An overlay costs much less than filtering the video on every frame. */
 #sombra { opacity: 0; transition: opacity 0.4s; }
 [data-pantalla='menu'] #sombra { opacity: 1; }
 
@@ -60,11 +60,11 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 }
 #salir small, .boton-modo small { display: block; font-size: 0.875rem; font-weight: 400; }
 
-/* Los ponen los modos, a la derecha de Salir. El de sonido se atenúa mientras no obedece a las manos. */
+/* Added by the modes, to the right of the exit button. The sound one dims while it ignores hands. */
 .boton-modo { position: absolute; top: 5vh; left: calc(5vw + 13rem); }
 .boton-sonido:not([data-mantener]) { opacity: 0.4; }
 
-/* En la parte baja: el brazo se cansa menos y la cara queda a la vista. */
+/* Near the bottom: the arm gets less tired and the face stays visible. */
 #menu {
   position: absolute;
   inset: auto 8vw 15vh;
@@ -117,7 +117,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 #aviso:empty { display: none; }
 #modo { position: absolute; inset: 0; }
 [data-pantalla='menu'] #modo { display: none; }
-/* El botón de salir queda siempre por encima del modo. */
+/* The exit button always stays above the mode. */
 header { z-index: 1; }
 
 .cursor {

@@ -3,42 +3,42 @@ import type { ManoDetectada, Punto, PuntoMano } from './detector';
 export type Lado = 'izquierda' | 'derecha';
 
 export interface ManoSeguida {
-  /** No cambia mientras se siga la misma mano, aunque se corrija su lado. */
+  /** Does not change while the same hand is tracked, even if its side is corrected. */
   readonly id: number;
   lado: Lado;
   puntos: PuntoMano[];
-  /** Cuándo se detectó por última vez. */
+  /** When it was last detected. */
   visto: number;
 }
 
 interface Pista extends ManoSeguida {
   centro: Punto;
   velocidad: Punto;
-  /** Media de lo que opina el modelo sobre el lado, de -1 a 1. */
+  /** Average of the model's opinion about the side, from -1 to 1. */
   derecha: number;
 }
 
-/** Una mano perdida menos tiempo que esto se considera la misma al volver. */
+/** A hand lost for less than this is considered the same one when it returns. */
 const MEMORIA = 300;
-/** Peso de cada opinión nueva sobre el lado: bajo, para ignorar errores sueltos. */
+/** Weight of each new opinion about the side: low, to ignore isolated errors. */
 const PESO_LADO = 0.15;
-/** Evidencia contraria necesaria para corregir un lado ya asignado. */
+/** Contrary evidence needed to correct a side already assigned. */
 const MARGEN_LADO = 0.5;
-/** Lo que cuenta un lado contradictorio al emparejar, en anchos de imagen. */
+/** Cost of a contradictory side when matching, in image widths. */
 const COSTE_LADO = 0.1;
 
 /**
- * Da memoria a la detección. MediaPipe entrega las manos sin orden fijo y puede
- * confundir izquierda y derecha si se mueven rápido. Aquí cada mano nueva se
- * empareja con la anterior que mejor explica su posición y su movimiento.
+ * Gives detection a memory. MediaPipe returns the hands in no fixed order and can
+ * confuse left and right when they move fast. Here each new hand is matched with
+ * the previous one that best explains its position and movement.
  */
 export class Seguimiento {
   private pistas: Pista[] = [];
   private siguienteId = 1;
 
   /**
-   * Devuelve las manos en seguimiento, también las que acaban de perderse.
-   * `aspecto` es ancho / alto de la imagen: sin él, lo vertical pesaría de más.
+   * Returns the tracked hands, including those that have just been lost.
+   * `aspecto` is the image's width / height: without it, the vertical axis would weigh too much.
    */
   actualizar(detectadas: ManoDetectada[], ahora: number, aspecto: number): readonly ManoSeguida[] {
     this.pistas = this.pistas.filter((p) => ahora - p.visto <= MEMORIA);
@@ -89,7 +89,7 @@ export class Seguimiento {
     });
   }
 
-  /** Si el modelo contradice el lado de forma sostenida, el error es nuestro. */
+  /** If the model keeps contradicting the side, the mistake is ours. */
   private corregirLados(): void {
     const evidencia = this.pistas.reduce(
       (suma, p) => suma + (p.lado === 'derecha' ? p.derecha : -p.derecha),
@@ -105,7 +105,7 @@ function contrario(lado: Lado): Lado {
   return lado === 'derecha' ? 'izquierda' : 'derecha';
 }
 
-/** La palma tiembla y se deforma menos que los dedos. */
+/** The palm shakes and deforms less than the fingers. */
 function centroPalma(puntos: Punto[]): Punto {
   const palma = [0, 5, 9, 13, 17].map((i) => puntos[i]!);
   return {
@@ -114,7 +114,7 @@ function centroPalma(puntos: Punto[]): Punto {
   };
 }
 
-/** Con dos manos solo hay dos repartos posibles: se prueban ambos y gana el más barato. */
+/** With two hands there are only two possible pairings: try both and keep the cheapest. */
 function emparejar(
   pistas: Pista[],
   manos: number,

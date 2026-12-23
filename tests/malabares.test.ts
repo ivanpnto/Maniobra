@@ -8,7 +8,7 @@ import { GRAVEDAD, lanzar, Rastro } from '../src/modos/malabares/lanzamiento';
 const ZONA = { izquierda: 0, derecha: 1, arriba: 0, abajo: 1 };
 const ASPECTO = 16 / 9;
 
-/** Mano con los dedos en (x, y), en altos de imagen. */
+/** Hand with the fingers at (x, y), in image heights. */
 function mano(x: number, y: number, pellizco: boolean, acabaDePellizcar = false, id = 1): Mano {
   const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x: x / ASPECTO, y, z: 0 }));
   puntos[0] = { x: x / ASPECTO, y: y + 0.25, z: 0 };
@@ -19,7 +19,7 @@ function mano(x: number, y: number, pellizco: boolean, acabaDePellizcar = false,
   };
 }
 
-/** Un jugador de mentira que mueve la mano y coge la pelota donde esté. */
+/** A fake player that moves the hand and catches the ball wherever it is. */
 function mesa(record = 0, dt = 16) {
   const juego = new Juego(record);
   const paso = (...manos: Mano[]) => juego.actualizar(manos, ZONA, ASPECTO, dt);
@@ -30,13 +30,13 @@ function mesa(record = 0, dt = 16) {
     paso(mano(x, y, true, true, id));
     paso(mano(x, y, true, false, id));
   };
-  /** Sube la mano `v` altos por segundo durante 160 ms y abre los dedos. */
+  /** Raises the hand at `v` heights per second for 160 ms and opens the fingers. */
   const tirar = (v: number, vx = 0) => {
     const { x, y } = pelota();
     const s = dt / 1000;
     const pasos = Math.round(160 / dt);
     for (let i = 1; i <= pasos; i++) paso(mano(x + vx * s * i, y - v * s * i, true));
-    // Abre los dedos: hace falta verlos así un momento.
+    // Opens the fingers: they must be seen like that for a moment.
     for (let t = 0; t < 64; t += dt) paso(mano(x + vx * s * pasos, y - v * s * pasos, false));
   };
   const volar = (ms: number, hasta = () => false) => {
@@ -66,14 +66,14 @@ test('un lanzamiento más fuerte sube más, pero nunca se sale por arriba', () =
 test('coger, lanzar y volver a coger cuenta una captura', () => {
   const m = mesa();
   m.volar(3000);
-  expect(m.pelota().estado).toBe('espera'); // No cae hasta que alguien empieza.
+  expect(m.pelota().estado).toBe('espera'); // It does not fall until someone starts.
   m.coger();
   expect(m.juego.fase).toBe('jugando');
   m.tirar(2);
   expect(m.pelota().estado).toBe('aire');
   m.volar(3000, () => m.pelota().vy > 0.5);
   m.coger();
-  expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: false }); // La primera vez no bate nada.
+  expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: false }); // The first time beats nothing.
 });
 
 test.each([
@@ -174,13 +174,13 @@ test('la altura no depende de la fluidez de la pantalla', () => {
 test('la zona visible quita lo que recorta la ventana', () => {
   const imagen = { ancho: 1280, alto: 720 };
   expect(zonaVisible(imagen, { ancho: 640, alto: 360 })).toEqual(ZONA);
-  // En una ventana cuadrada solo se ve el centro.
+  // In a square window only the center is visible.
   const { izquierda, derecha, arriba, abajo } = zonaVisible(imagen, { ancho: 500, alto: 500 });
   expect([izquierda, derecha]).toEqual([expect.closeTo(0.21875), expect.closeTo(0.78125)]);
   expect([arriba, abajo]).toEqual([0, 1]);
 });
 
-/** Juega sola: cada mano libre coge la pelota más baja que ya cae y la lanza a la otra. */
+/** Plays on its own: each free hand catches the lowest falling ball and throws it to the other. */
 function malabarista(ms: number, dt = 16) {
   const juego = new Juego();
   const manos = [0.6, 1.2].map((x, i) => ({ id: i + 1, x, y: 0.7, sube: 0, cierra: false }));
@@ -189,7 +189,7 @@ function malabarista(ms: number, dt = 16) {
     const vistas = manos.map((h) => {
       let acaba = false;
       if (h.sube > 0) {
-        // Lleva la pelota hacia arriba, inclinada hacia la otra mano, y suelta al final.
+        // Carries the ball upwards, leaning towards the other hand, and releases it at the end.
         h.y -= 0.02;
         h.x += h.id === 1 ? 0.004 : -0.004;
         h.sube -= dt;
@@ -243,7 +243,7 @@ test('entra una pelota cada diez capturas, hasta tres, y se puede seguir jugando
   expect(juego.capturas).toBeGreaterThan(POR_PELOTA * 2);
 });
 
-/** Ronda con una pelota y las capturas justas para que entre la segunda. */
+/** A round with one ball and just enough catches for the second to come in. */
 function conDos() {
   const m = mesa();
   m.coger();
@@ -261,7 +261,7 @@ test('la pelota nueva espera un rato y luego cae', () => {
   expect(juego.pelotas[1]).toMatchObject({ estado: 'espera', prisa: expect.closeTo(0.88, 1) });
   for (let t = 0; t < 3000 && juego.fase === 'jugando'; t += 16) sujetar();
   expect(juego.fase).toBe('caida');
-  expect(juego.pelotas.every((p) => p.estado === 'aire')).toBe(true); // Caen todas.
+  expect(juego.pelotas.every((p) => p.estado === 'aire')).toBe(true); // They all fall.
 });
 
 test('coger la que entra no suma, y una mano no lleva dos', () => {
