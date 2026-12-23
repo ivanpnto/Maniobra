@@ -214,15 +214,21 @@ export class Efectos {
     const entra = Math.min(1, c.edad / 220);
     const escala = entra < 1 ? entra * (1 + 0.9 * (1 - entra)) : 1;
     ctx.save();
-    ctx.translate(c.x, c.y);
+    // On a narrow window it shrinks until it fits, and moves away from the edge.
+    const letra = (tamano: number) => `900 ${tamano}px 'Arial Black', Impact, system-ui, sans-serif`;
+    ctx.font = letra(c.tamano);
+    const ancho = ctx.measureText(c.texto).width + c.tamano * 0.24;
+    const tamano = c.tamano * Math.min(1, (innerWidth * 0.94) / ancho);
+    const mitad = (ancho * tamano) / c.tamano / 2;
+    ctx.translate(Math.max(mitad, Math.min(innerWidth - mitad, c.x)), c.y);
     ctx.rotate(-0.07);
     ctx.scale(escala, escala);
     ctx.globalAlpha = Math.min(1, (c.dura - c.edad) / 250);
-    ctx.font = `900 ${c.tamano}px 'Arial Black', Impact, system-ui, sans-serif`;
+    ctx.font = letra(tamano);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = TINTA;
-    ctx.lineWidth = c.tamano * 0.24;
+    ctx.lineWidth = tamano * 0.24;
     ctx.strokeText(c.texto, 0, 0);
     ctx.fillStyle = c.color;
     ctx.fillText(c.texto, 0, 0);

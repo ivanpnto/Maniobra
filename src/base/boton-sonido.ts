@@ -7,7 +7,8 @@ export class BotonSonido {
 
   constructor(private readonly altavoz: Altavoz) {
     const indicacion = document.createElement('small');
-    indicacion.textContent = 'Mantén el índice aquí';
+    indicacion.innerHTML = 'Mantén el índice<span class="de-sobra"> aquí</span>';
+    this.rotulo.className = 'boton-rotulo';
     this.elemento.type = 'button';
     this.elemento.className = 'boton-modo boton-sonido';
     this.elemento.append(this.rotulo, indicacion);
@@ -29,6 +30,8 @@ export class BotonSonido {
   }
 
   private rotular(): void {
-    this.rotulo.textContent = this.altavoz.silenciado ? 'Activar sonido' : 'Silenciar';
+    this.rotulo.innerHTML = this.altavoz.silenciado
+      ? '<span class="de-sobra">Activar </span>sonido'
+      : 'Silenciar';
   }
 }

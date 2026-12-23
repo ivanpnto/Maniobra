@@ -26,7 +26,7 @@ export function crear(): Modo {
   guardar.className = 'boton-modo pintura-guardar';
   guardar.dataset.mantener = '';
   const indicacion = document.createElement('small');
-  indicacion.textContent = 'Mantén el puño aquí';
+  indicacion.innerHTML = 'Mantén el puño<span class="de-sobra"> aquí</span>';
   guardar.append('Guardar', indicacion);
 
   const pinceles = new Pinceles();

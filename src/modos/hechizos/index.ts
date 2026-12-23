@@ -34,7 +34,13 @@ export function crear(): Modo {
 
   function aprender(hechizo?: string): void {
     if (hechizo && !pendientes.delete(hechizo)) return;
-    ayuda.textContent = [...pendientes.values()].join('\n');
+    ayuda.replaceChildren(
+      ...[...pendientes.values()].map((texto) => {
+        const linea = document.createElement('span');
+        linea.textContent = texto;
+        return linea;
+      }),
+    );
     ayuda.hidden = pendientes.size === 0;
   }
   aprender();

@@ -8,8 +8,8 @@
 }
 .malabares-marcador {
   position: absolute;
-  top: 4vh;
-  right: 5vw;
+  top: var(--y);
+  right: var(--x);
   display: grid;
   justify-items: end;
   margin: 0;
@@ -44,4 +44,9 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .malabares-marcador { padding: 0.15rem 0.75rem 0.3rem; }
+  .malabares-marcador strong { font-size: 2rem; }
+  .malabares-marcador span { font-size: 0.8rem; }
 }

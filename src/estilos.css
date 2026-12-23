@@ -31,7 +31,8 @@ button {
 button:disabled { opacity: 0.55; cursor: default; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-#app { position: fixed; inset: 0; overflow: hidden; }
+/* Margins of the window, and distance from one button of the top row to the next. */
+#app { --x: 5vw; --y: 5vh; --paso: 13rem; position: fixed; inset: 0; overflow: hidden; }
 #escena, #escena > *, #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Hands pass over the buttons, as if touching them. */
 #lienzo { z-index: 1; pointer-events: none; }
@@ -43,7 +44,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #sombra { opacity: 0; transition: opacity 0.4s; }
 [data-pantalla='menu'] #sombra { opacity: 1; }
 
-header { position: absolute; top: 5vh; left: 5vw; }
+header { position: absolute; top: var(--y); left: var(--x); }
 header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 [data-pantalla='modo'] h2, [data-pantalla='menu'] #salir { display: none; }
 
@@ -61,7 +62,9 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 #salir small, .boton-modo small { display: block; font-size: 0.875rem; font-weight: 400; }
 
 /* Added by the modes, to the right of the exit button. The sound one dims while it ignores hands. */
-.boton-modo { position: absolute; top: 5vh; left: calc(5vw + 13rem); }
+.boton-modo { position: absolute; top: var(--y); left: calc(var(--x) + var(--paso)); }
+.boton-rotulo { display: inline-block; }
+.boton-rotulo::first-letter { text-transform: uppercase; }
 .boton-sonido:not([data-mantener]) { opacity: 0.4; }
 
 /* Near the bottom: the arm gets less tired and the face stays visible. */
@@ -76,7 +79,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   display: grid;
   align-content: start;
   gap: 0.35rem;
-  min-height: 26vh;
+  min-height: min(26vh, 22vw);
   padding: 1.25rem;
   text-align: left;
   color: #fff;
@@ -97,15 +100,15 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 
 #pista {
   position: absolute;
-  inset: auto 0 5vh;
+  inset: auto 0 var(--y);
   margin: 0;
   text-align: center;
   font-size: 1.125rem;
 }
 #aviso {
   position: absolute;
-  top: 5vh;
-  right: 5vw;
+  top: var(--y);
+  right: var(--x);
   max-width: 26rem;
   margin: 0;
   padding: 1rem 1.25rem;
@@ -117,6 +120,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 #aviso:empty { display: none; }
 #modo { position: absolute; inset: 0; }
 [data-pantalla='menu'] #modo { display: none; }
+#modo [class$='-ayuda'] { max-width: calc(100vw - 2 * var(--x)); text-align: center; text-wrap: balance; }
 /* The exit button always stays above the mode. */
 header { z-index: 1; }
 
@@ -140,12 +144,56 @@ header { z-index: 1; }
   z-index: 3;
   top: 5vh;
   right: 2vw;
-  width: 20rem;
+  width: min(20rem, 96vw);
   padding: 1rem;
   background: #1c1c1ff2;
   border-radius: 0.75rem;
 }
 pre { margin: 0 0 1rem; white-space: pre-wrap; font-size: 0.8125rem; line-height: 1.5; }
+
+/* Upright tablets: three cards and two below, instead of four and one. */
+@media (min-width: 701px) and (max-width: 1000px) and (orientation: portrait) {
+  #menu { grid-template-columns: repeat(6, 1fr); }
+  .tarjeta { grid-column: span 2; }
+  .tarjeta:nth-last-child(-n + 2) { grid-column: span 3; }
+}
+
+/* Phones, upright or sideways: the same controls, taking up as little as possible. */
+@media (max-width: 700px), (max-height: 500px) {
+  #inicio { padding-top: 6vh; line-height: 1.45; }
+  h1 { font-size: 2.25rem; }
+  #app {
+    --x: max(0.75rem, 2vw);
+    --y: 0.75rem;
+    --ancho: min(9rem, (100vw - 2 * var(--x) - 1rem) / 3);
+    --paso: calc(var(--ancho) + 0.5rem);
+  }
+  .de-sobra { display: none; }
+  #salir, .boton-modo {
+    width: var(--ancho);
+    min-width: 0;
+    padding: 0.55rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  #salir small, .boton-modo small { font-size: 0.72rem; }
+  #menu {
+    inset: auto var(--x) 3.25rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .tarjeta { min-height: 7rem; padding: 0.75rem; border-radius: 0.75rem; }
+  .tarjeta.apuntado, .tarjeta:hover { transform: none; }
+  #pista { font-size: 1rem; }
+  #aviso { top: calc(var(--y) + 2.75rem); left: var(--x); max-width: none; padding: 0.6rem 0.9rem; }
+  #modo [class$='-ayuda'] { bottom: var(--y); padding: 0.45rem 0.9rem; font-size: 1rem; line-height: 1.4; }
+  .cursor { top: -0.8rem; left: -0.8rem; width: 1.6rem; height: 1.6rem; border-width: 3px; }
+}
+@media (max-width: 700px) and (min-height: 500.1px) {
+  #menu { grid-template-columns: 1fr 1fr; bottom: 3.75rem; }
+  .tarjeta { min-height: 0; padding: 0.85rem 1rem; }
+  .tarjeta:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

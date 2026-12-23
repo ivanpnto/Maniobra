@@ -9,6 +9,8 @@ export interface Zona {
 
 /** Margin around the slider: with the hand in the air you cannot aim precisely. */
 const MARGEN = 32;
+/** The same as a share of its width: on a phone, the full margin would reach the buttons. */
+const PARTE = 0.35;
 
 /** Vertical dragging with a pinch, over a value from 0 (bottom) to 1 (top). */
 export class Arrastre {
@@ -41,7 +43,8 @@ export class Arrastre {
 
 export function apunta(mano: Mano, z: Zona): boolean {
   const { x, y } = mano.cursor;
+  const margen = Math.min(MARGEN, (z.right - z.left) * PARTE);
   return (
-    x >= z.left - MARGEN && x <= z.right + MARGEN && y >= z.top - MARGEN && y <= z.bottom + MARGEN
+    x >= z.left - margen && x <= z.right + margen && y >= z.top - margen && y <= z.bottom + margen
   );
 }

@@ -5,7 +5,7 @@
 
 **Spells, juggling, puppets, paint and camera filters controlled with your bare hands, in the browser.** A webcam tracks both hands, and after the first click the mouse is no longer needed.
 
-**[Live demo](https://ivanpnto.github.io/Maniobra/)**: needs a computer with a webcam. The first visit downloads about 22 MB. The interface is in Spanish.
+**[Live demo](https://ivanpnto.github.io/Maniobra/)**: needs a computer, tablet or phone with a camera. The first visit downloads about 22 MB. The interface is in Spanish.
 
 ![One hand summons a shield while the other lights a flame and shoots at the shield, then both stretch a lightning bolt](docs/demo.webp)
 
@@ -124,6 +124,7 @@ flowchart LR
 - **Small custom puppet physics:** thirteen points joined by rigid pieces and hung from strings, at a fixed 480 steps per second, so it moves the same on any screen.
 - **Paint as a GPU fluid simulation:** each step carries velocity and color, reinforces swirls and subtracts pressure. Velocity uses a grid with four times fewer rows than color, because the eye follows the color.
 - **Adaptive quality:** below 45 frames per second, the app draws at a lower resolution and detects hands less often. It goes back up when there is room to spare, and stops trying if lowering the quality does not help.
+- **One interface for every screen:** plain CSS rearranges the same buttons by window size, so no mode has a separate mobile version.
 - **Plain HTML buttons:** a hand gesture ends up as a click, so mouse and keyboard work without separate code.
 
 ## Performance
@@ -133,7 +134,7 @@ flowchart LR
 | Windows, Edge, GTX 1660 SUPER | 60 frames per second, about 10 ms per detection |
 | Browser without GPU acceleration | Choppy. The app shows a warning and detects hands on the CPU, about four times faster than emulating a GPU |
 
-It is designed for desktop computers and has not been tested on phones. If it runs slowly, check that hardware acceleration is enabled in the browser.
+The layout adapts to desktop, vertical monitors, tablets and phones, upright or sideways. On phones and tablets, prop the device up so both hands are free. If it runs slowly, check that hardware acceleration is enabled in the browser.
 
 ## Getting started
 

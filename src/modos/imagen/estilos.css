@@ -27,7 +27,7 @@
 .barra-guia {
   position: relative;
   width: 5rem;
-  height: 44vh;
+  height: min(44vh, 60vw);
   overflow: hidden;
   border: 3px solid #ffffff59;
   border-radius: 1rem;
@@ -62,7 +62,7 @@
 .imagen-filtros, .imagen-acciones { position: absolute; display: flex; gap: 1.25vw; }
 /* Between both sliders: the center stays free for the face. */
 .imagen-filtros { bottom: 12vh; left: 50%; translate: -50%; }
-.imagen-acciones { top: 5vh; right: 5vw; }
+.imagen-acciones { top: var(--y); right: var(--x); }
 .imagen-boton {
   min-width: 11vw;
   padding: 1.1rem 1.25rem;
@@ -73,7 +73,7 @@
   border-radius: 1rem;
   transition: transform 0.15s, background-color 0.15s;
 }
-.imagen-filtros .imagen-boton { min-height: 14vh; font-size: 1.375rem; }
+.imagen-filtros .imagen-boton { min-height: min(14vh, 11vw); font-size: 1.375rem; }
 .imagen-boton.apuntado, .imagen-boton:hover { transform: translateY(-0.4rem); border-color: #fff; }
 .imagen-boton[aria-pressed='true'] { color: #161618; background: #f3efe6; border-color: #fff; }
 
@@ -92,9 +92,46 @@
   bottom: 4vh;
   left: 50%;
   translate: -50%;
+  width: max-content;
   margin: 0;
   padding: 0.5rem 1rem;
   font-size: 1.125rem;
   background: #1c1c1fe6;
   border-radius: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .imagen-filtros .imagen-boton { padding-inline: 0.75rem; font-size: 1.125rem; }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .barra { gap: 0.4rem; padding: 0.5rem; border-radius: 0.9rem; }
+  .barra-izquierda { left: calc(2 * var(--x)); }
+  .barra-derecha { right: calc(2 * var(--x)); }
+  .barra output { font-size: 1.125rem; }
+  .barra-nombre { font-size: 0.8rem; }
+  .barra-guia { width: 3.25rem; }
+  .imagen-filtros, .imagen-acciones { gap: 0.5rem; }
+  .imagen-boton, .imagen-filtros .imagen-boton {
+    width: var(--ancho);
+    min-width: 0;
+    min-height: 3.4rem;
+    padding: 0.25rem;
+    font-size: 0.875rem;
+    border-width: 2px;
+    border-radius: 0.6rem;
+  }
+}
+/* Upright: help, filters and sliders, one on top of the other. */
+@media (max-width: 700px) and (min-height: 500.1px) {
+  .imagen-filtros { bottom: 4.75rem; }
+  .barra { bottom: 9.75rem; }
+  .barra-guia { height: 32vh; }
+}
+/* Sideways: the sliders use all the height left by the top row, and the help fits between them. */
+@media (max-height: 500px) {
+  .imagen-filtros { bottom: var(--y); }
+  #modo .imagen-ayuda { bottom: calc(var(--y) + 3.9rem); max-width: calc(100vw - 4 * var(--x) - 13rem); }
+  .imagen-filtros .imagen-boton { width: min(var(--ancho), 6.5rem); }
+  .barra { bottom: var(--y); }
+  .barra-guia { height: calc(100dvh - 11.5rem); }
 }
