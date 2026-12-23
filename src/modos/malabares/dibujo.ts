@@ -19,7 +19,7 @@ export class Dibujo {
     this.fondo = this.grafica.programa(FONDO);
     this.pelota = this.grafica.programa(PELOTA, CUADRADO);
     this.lugares = Object.fromEntries(
-      ['centro', 'medio', 'borde', 'color', 'estela', 'giros', 'opacidad'].map((n) => [
+      ['centro', 'medio', 'borde', 'color', 'estela', 'opacidad'].map((n) => [
         n,
         gl.getUniformLocation(this.pelota, n),
       ]),
@@ -36,7 +36,7 @@ export class Dibujo {
   dibujar(pelotas: readonly Pelota[], tiempo: number): void {
     this.grafica.comprobar();
     const { gl } = this.grafica;
-    const { centro, medio, borde, color, estela, giros, opacidad } = this.lugares;
+    const { centro, medio, borde, color, estela, opacidad } = this.lugares;
     const aspecto = this.lienzo.width / this.lienzo.height;
 
     gl.disable(gl.BLEND);
@@ -54,7 +54,6 @@ export class Dibujo {
       gl.uniform2f(centro!, p.x / aspecto, y);
       gl.uniform3fv(color!, COLORES[i % COLORES.length]!);
       gl.uniform2f(estela!, (p.vx * 0.1) / RADIO, (p.vy * 0.1) / RADIO);
-      gl.uniform2f(giros!, p.giro, p.vuelta + (espera ? tiempo * 0.6 : 0));
       gl.uniform1f(opacidad!, espera ? 0.88 + 0.12 * Math.sin(tiempo * 4) : 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });

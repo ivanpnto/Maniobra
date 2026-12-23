@@ -22,9 +22,6 @@ const REBOTE = 0.7;
 export interface Pelota extends Vector {
   vx: number;
   vy: number;
-  /** Giros en radianes: en el plano de la imagen y hacia el fondo. */
-  giro: number;
-  vuelta: number;
   estado: 'espera' | 'cogida' | 'aire';
 }
 
@@ -113,8 +110,6 @@ export class Juego {
       y: zona.arriba + (zona.abajo - zona.arriba) * 0.45,
       vx: 0,
       vy: 0,
-      giro: 0.4,
-      vuelta: 0,
       estado: 'espera',
       vuelo: 0,
       pasado: [],
@@ -147,8 +142,6 @@ export class Juego {
     p.x += p.vx * s;
     p.y += p.vy * s + (GRAVEDAD * s * s) / 2;
     p.vy += GRAVEDAD * s;
-    p.giro += p.vx * 3 * s;
-    p.vuelta += 4 * s;
     p.vuelo += dt;
     p.pasado.push({ x: p.x, y: p.y, t: this.tiempo });
     p.pasado = p.pasado.filter((q) => this.tiempo - q.t <= RETRASO_CAMARA);
