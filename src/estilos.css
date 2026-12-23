@@ -6,17 +6,15 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { position: relative; margin: 0; min-height: 100dvh; }
+body { margin: 0; min-height: 100dvh; }
 a { color: #ffc988; }
 
 #inicio {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 18vh 1.5rem 5rem;
+  padding: 18vh 1.5rem 2rem;
   line-height: 1.55;
 }
-/* In the corner of the page, below the text when it does not fit in the window. */
-#inicio footer { position: absolute; right: 1.5rem; bottom: 1.25rem; font-size: 0.9375rem; }
 #tactil { padding-left: 1rem; border-left: 4px solid #ffb14a; }
 h1 { font-size: 3rem; margin: 0; }
 
@@ -48,7 +46,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 header { position: absolute; top: var(--y); left: var(--x); }
 header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
-[data-pantalla='modo'] h2, [data-pantalla='menu'] #salir { display: none; }
+#autor { margin: 0.25rem 0 0; font-size: 0.9375rem; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+[data-pantalla='modo'] :is(h2, #autor), [data-pantalla='menu'] #salir { display: none; }
 
 #salir, .boton-modo {
   position: relative;
@@ -111,7 +110,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   position: absolute;
   top: var(--y);
   right: var(--x);
-  max-width: 26rem;
+  max-width: min(26rem, 45vw);
   margin: 0;
   padding: 1rem 1.25rem;
   line-height: 1.45;
@@ -187,7 +186,8 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; font-size: 0.8125rem; line-height
   .tarjeta { min-height: 7rem; padding: 0.75rem; border-radius: 0.75rem; }
   .tarjeta.apuntado, .tarjeta:hover { transform: none; }
   #pista { font-size: 1rem; }
-  #aviso { top: calc(var(--y) + 2.75rem); left: var(--x); max-width: none; padding: 0.6rem 0.9rem; }
+  #autor { margin: 0; font-size: 0.875rem; }
+  #aviso { top: calc(var(--y) + 4rem); left: var(--x); max-width: none; padding: 0.6rem 0.9rem; }
   #modo [class$='-ayuda'] { bottom: var(--y); padding: 0.45rem 0.9rem; font-size: 1rem; line-height: 1.4; }
   .cursor { top: -0.8rem; left: -0.8rem; width: 1.6rem; height: 1.6rem; border-width: 3px; }
 }
