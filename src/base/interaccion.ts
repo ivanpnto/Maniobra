@@ -13,7 +13,7 @@ const MARGEN = 28;
  */
 export class Interaccion {
   private apuntados = new Map<number, HTMLButtonElement>();
-  private mantenido = new Map<HTMLButtonElement, number>();
+  private mantenido = new WeakMap<HTMLButtonElement, number>();
 
   constructor(private readonly raiz: HTMLElement) {}
 

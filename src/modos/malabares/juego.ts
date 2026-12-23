@@ -15,8 +15,9 @@ const RETRASO_CAMARA = 80;
 /** Milisegundos que tarda la pelota cogida en alcanzar los dedos. */
 const RETRASO = 25;
 /**
- * Milisegundos con los dedos abiertos antes de soltarla, si la mano no está subiendo. Al mover la mano deprisa sale borrosa y el
- * pellizco parpadea: sin esto, la pelota se escapaba al coger impulso.
+ * Milisegundos con los dedos abiertos antes de soltarla, si la mano no está subiendo. Al
+ * moverla deprisa sale borrosa y el pellizco parpadea: sin esto, la pelota se escapaba al coger
+ * impulso.
  */
 const CONFIRMAR = 45;
 /** Y sin ver la mano. */

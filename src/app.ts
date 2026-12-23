@@ -1,3 +1,4 @@
+import { alPerderCamara } from './base/camara';
 import type { Detector } from './base/detector';
 import { Diagnostico } from './base/diagnostico';
 import { COLORES, dibujarSombra, resaltarManos } from './base/dibujo';
@@ -73,6 +74,8 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
     if (e.key.toLowerCase() === 'd' && !e.repeat) diagnostico.alternar();
   });
   cerrar();
+  // Sin esto la imagen se quedaría congelada sin ninguna explicación.
+  alPerderCamara(video, () => cerrar('La cámara se ha desconectado. Conéctala y recarga la página'));
 
   let ultimaImagen = -1;
   let anterior = performance.now();

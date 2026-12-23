@@ -11,6 +11,7 @@
   bottom: 6vh;
   left: 50%;
   translate: -50%;
+  width: max-content;
   margin: 0;
   padding: 0.6rem 1.1rem;
   font-size: 1.25rem;

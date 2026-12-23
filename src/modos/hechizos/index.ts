@@ -16,6 +16,7 @@ export function crear(): Modo {
   lienzo.className = 'hechizos-lienzo';
   const ayuda = document.createElement('p');
   ayuda.className = 'hechizos-ayuda';
+  ayuda.setAttribute('role', 'status');
 
   const escudos = new Escudos();
   const fuegos = new Fuegos();

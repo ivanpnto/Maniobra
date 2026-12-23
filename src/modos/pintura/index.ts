@@ -93,8 +93,7 @@ export function crear(): Modo {
         hayPintura = false;
       }
       for (const trazos of pasos) fluido?.avanzar(trazos, borrador.caida);
-      const trazos = pasos.flat();
-      if (trazos.some((t) => t.pinta)) {
+      if (pasos.flat().some((t) => t.pinta)) {
         pintando += dt;
         hayPintura = true;
       }
@@ -103,7 +102,7 @@ export function crear(): Modo {
       const ventana = { ancho: innerWidth, alto: innerHeight };
       const enLado = (x: number) =>
         (aVentana({ x: x / aspecto, y: 0 }, imagen, ventana).x / innerWidth) * 2 - 1;
-      sonido?.mover(trazos, enLado, dt);
+      sonido?.mover(pasos, enLado, dt);
       mostrarAyuda();
     },
     dibujar() {

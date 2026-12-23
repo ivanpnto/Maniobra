@@ -163,7 +163,7 @@ test('el murmullo suena más con más velocidad, por su lado, y se apaga al para
   const media = (v: number) => {
     let suma = 0;
     for (let i = 0; i < 200; i++) {
-      s.mover(v ? [trazo(v)] : [], (x) => 1 - 2 * x, 16);
+      s.mover([v ? [trazo(v)] : []], (x) => 1 - 2 * x, 16);
       if (i >= 100) suma += ultimo.volumen / 100;
     }
     return suma;
@@ -174,6 +174,24 @@ test('el murmullo suena más con más velocidad, por su lado, y se apaga al para
   expect(voces).toBe(1);
   media(0);
   expect(voces).toBe(0);
+});
+
+test('el murmullo suena igual en una pantalla de 60 Hz que en una de 144', () => {
+  const [a, b] = [16.67, 6.94].map((dt) => {
+    let volumen = 0;
+    const voz = { ajustar: (e: { volumen: number }) => (volumen = e.volumen), parar() {} };
+    const s = new Sonido({ tono() {}, soplo() {}, voz: () => voz } as unknown as Altavoz, () => 1);
+    const p = new Pinceles();
+    let suma = 0;
+    let n = 0;
+    for (let t = 0; t < 2000; t += dt) {
+      s.mover(p.actualizar([mano(0.2 + t / 4000, 0.5)], 1, dt), () => 0, dt);
+      if (t > 1000) (suma += volumen), n++;
+    }
+    return suma / n;
+  });
+  expect(a).toBeGreaterThan(0.05);
+  expect(b! / a!).toBeCloseTo(1, 1);
 });
 
 test('el nombre del dibujo lleva la fecha y vale en Windows', () => {

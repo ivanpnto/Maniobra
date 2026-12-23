@@ -26,6 +26,12 @@ export function explicarFallo(error: unknown): string {
   }
 }
 
+/** Avisa si la cámara deja de funcionar a medias: se ha desenchufado o el sistema la ha cortado. */
+export function alPerderCamara(video: HTMLVideoElement, avisar: () => void): void {
+  if (!(video.srcObject instanceof MediaStream)) return;
+  for (const pista of video.srcObject.getVideoTracks()) pista.addEventListener('ended', avisar);
+}
+
 export function cerrarCamara(video: HTMLVideoElement): void {
   if (video.srcObject instanceof MediaStream) {
     video.srcObject.getTracks().forEach((pista) => pista.stop());

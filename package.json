@@ -1,8 +1,8 @@
 {
   "name": "maniobra",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
-  "description": "Hechizos y filtros de cámara que se manejan con las manos, en el navegador.",
+  "description": "Hechizos, malabares, marionetas, pintura y filtros de cámara que se manejan con las manos, en el navegador.",
   "license": "MIT",
   "author": "Iván Pintó Varona (https://github.com/ivanpnto)",
   "repository": {

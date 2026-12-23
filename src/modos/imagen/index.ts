@@ -29,6 +29,7 @@ export function crear(): Modo {
   borde.className = 'imagen-marco';
   const ayuda = document.createElement('p');
   ayuda.className = 'imagen-ayuda';
+  ayuda.setAttribute('role', 'status');
 
   const filtros = grupo('imagen-filtros');
   const botones = EFECTOS.map((e) => {
@@ -83,11 +84,12 @@ export function crear(): Modo {
     }
     estirando = zona;
 
-    const texto = marco
+    const seVe = marco !== undefined && !viendoOriginal && efecto !== undefined;
+    const texto = seVe
       ? 'Para quitar el marco, pellizca con las dos manos y júntalas'
       : 'Pellizca en el aire con las dos manos y sepáralas';
     if (ayuda.textContent !== texto) ayuda.textContent = texto;
-    borde.hidden = !marco || viendoOriginal || !efecto;
+    borde.hidden = !seVe;
     borde.classList.toggle('sujeto', zona !== undefined);
     if (!marco) return;
     // Al reflejar la imagen, su lado derecho queda a la izquierda de la ventana.

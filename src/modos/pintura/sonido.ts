@@ -14,14 +14,21 @@ export class Sonido {
   private energia = 0;
   private lado = 0;
   private tiempo = 0;
+  private pendiente = 0;
 
   constructor(
     private readonly altavoz: Altavoz,
     private readonly azar: () => number = Math.random,
   ) {}
 
-  /** Una vez por imagen. Sin trazos se va apagando. */
-  mover(trazos: readonly Trazo[], enLado: (x: number) => number, dt: number): void {
+  /** Una vez por imagen, con los trazos de cada paso. Si no hay trazos, se va apagando. */
+  mover(pasos: readonly Trazo[][], enLado: (x: number) => number, ms: number): void {
+    this.pendiente += ms;
+    // En pantallas de más de 60 Hz hay imágenes sin ningún paso: no es que la mano se haya parado.
+    if (pasos.length === 0) return;
+    const trazos = pasos.flat();
+    const dt = this.pendiente;
+    this.pendiente = 0;
     this.tiempo += dt / 1000;
     const rapideces = trazos.map(({ vx, vy }) => Math.hypot(vx, vy));
     const rapidez = Math.max(0, ...rapideces);
