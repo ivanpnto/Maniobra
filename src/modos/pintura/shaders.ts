@@ -21,10 +21,15 @@ uniform vec2 celda;
 /** Cada punto busca de dónde venía lo que ahora tiene encima. Así es estable a cualquier paso. */
 export const ARRASTRAR = `${CABECERA}
 uniform sampler2D campo, velocidad;
-uniform float dt, queda;
+uniform float dt, queda, caida;
 void main() {
   vec2 v = texture(velocidad, uv).xy;
-  color = texture(campo, uv - dt * v / vec2(aspecto, 1.0)) * queda;
+  // Al borrar, cada columna cae a su ritmo y deja chorretones.
+  float x = uv.x * aspecto;
+  v.y += caida * (1.0 + 0.2 * sin(x * 7.0) + 0.12 * sin(x * 17.0 + 1.3));
+  vec2 origen = uv - dt * v / vec2(aspecto, 1.0);
+  // Por arriba entra lienzo limpio.
+  color = caida > 0.0 && origen.y < 0.0 ? vec4(0.0) : texture(campo, origen) * queda;
 }`;
 
 /** Una pincelada: el tramo entre dos posiciones de la yema. Sin él, un gesto rápido haría puntos. */
@@ -52,7 +57,7 @@ void main() {
 /** La malla borra los remolinos pequeños. Aquí se les devuelve parte de su fuerza. */
 export const REMOLINOS = `${CABECERA}
 uniform sampler2D velocidad, rotacion;
-uniform float dt, fuerza;
+uniform float dt, fuerza, cuajo;
 void main() {
   float izq = abs(texture(rotacion, uv - vec2(celda.x, 0.0)).x);
   float der = abs(texture(rotacion, uv + vec2(celda.x, 0.0)).x);
@@ -60,7 +65,11 @@ void main() {
   float aba = abs(texture(rotacion, uv + vec2(0.0, celda.y)).x);
   vec2 f = vec2(aba - arr, izq - der);
   f *= texture(rotacion, uv).x * fuerza * dt / (length(f) + 1e-4);
-  color = vec4(texture(velocidad, uv).xy + f, 0.0, 1.0);
+  vec2 v = texture(velocidad, uv).xy;
+  // Casi parada no se le da más fuerza: si no, el dibujo herviría sin llegar a quedarse quieto.
+  v += f * smoothstep(0.02, 0.15, length(v));
+  // La pintura espesa no fluye con un empujón pequeño: por debajo de él se cuaja del todo.
+  color = vec4(v * max(0.0, 1.0 - cuajo * dt / max(length(v), 1e-5)), 0.0, 1.0);
 }`;
 
 /** Cuánto entra o sale de cada celda. En los bordes rebota: la pintura no se escapa. */
@@ -101,6 +110,8 @@ export const ACABADO = `${CABECERA}
 uniform sampler2D video, pintura;
 uniform vec3 yemas[10];
 uniform vec3 tonos[10];
+uniform vec4 punos;
+uniform float avance;
 float altura(vec2 p) {
   vec4 t = texture(pintura, p);
   return smoothstep(0.12, 0.75, t.a) + 0.22 * t.a
@@ -130,6 +141,13 @@ void main() {
     float r = yemas[i].z;
     c = mix(c, vec3(1.0), smoothstep(r + 0.0015, r, d));
     c = mix(c, tonos[i], smoothstep(r - 0.003, r - 0.0045, d));
+  }
+  // Un aro que se cierra alrededor de cada puño avisa de que se va a borrar.
+  for (int i = 0; i < 2 && avance > 0.0; i++) {
+    vec2 d = uv * vec2(aspecto, 1.0) - (i == 0 ? punos.xy : punos.zw);
+    float vuelta = atan(-d.x, -d.y) / 6.2832;
+    float aro = smoothstep(0.007, 0.005, abs(length(d) - 0.12));
+    c = mix(c, vec3(1.0), aro * (fract(vuelta) < avance ? 1.0 : 0.25));
   }
   color = vec4(c, 1.0);
 }`;

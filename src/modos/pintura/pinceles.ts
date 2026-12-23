@@ -14,9 +14,12 @@ export interface Trazo {
   pinta: boolean;
 }
 
-export interface Yema {
+export interface Lugar {
   x: number;
   y: number;
+}
+
+export interface Yema extends Lugar {
   color: number;
   pinta: boolean;
 }
@@ -52,6 +55,8 @@ interface Pincel {
 /** Convierte las manos en pinceladas. No sabe nada de la gráfica. */
 export class Pinceles {
   private pinceles = new Map<number, Pincel>();
+  /** Centro de cada mano con los cuatro dedos doblados; el pulgar da igual. */
+  punos: Lugar[] = [];
   private sobra = 0;
 
   get yemas(): Yema[] {
@@ -65,9 +70,13 @@ export class Pinceles {
       const lectura = leer(mano, aspecto);
       const pincel = this.pinceles.get(mano.id) ?? nuevo(mano, lectura);
       vivos.set(mano.id, pincel);
-      return { pincel, lectura };
+      const { x, y } = mano.puntos[9]!;
+      return { pincel, lectura, centro: { x: x * aspecto, y } };
     });
     this.pinceles = vivos;
+    this.punos = destinos
+      .filter(({ lectura }) => lectura.slice(1).every((dedo) => dedo.estirado < dedo.no))
+      .map(({ centro }) => centro);
 
     this.sobra += dt / 1000;
     const pasos = Math.floor(this.sobra / PASO + 1e-6);

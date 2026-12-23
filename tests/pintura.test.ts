@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Mano } from '../src/base/manos';
+import { Borrador } from '../src/modos/pintura/borrador';
 import { Pinceles, type Trazo } from '../src/modos/pintura/pinceles';
 
 const INDICE = 8;
@@ -86,4 +87,39 @@ test('las dos manos no repiten color en el mismo dedo', () => {
   const colores = p.yemas.map((y) => y.color);
   expect(p.yemas).toHaveLength(10);
   for (let i = 0; i < 5; i++) expect(colores[i]).not.toBe(colores[i + 5]);
+});
+
+const CERRADA = [0, 1, 2, 3, 4];
+/** Cuenta los borrados: cada elemento es lo que se ve durante unos milisegundos. */
+function borrados(...escenas: [ms: number, ...manos: Mano[]][]): number {
+  const p = new Pinceles();
+  const b = new Borrador();
+  let veces = 0;
+  for (const [ms, ...manos] of escenas) {
+    for (let t = 0; t < ms; t += 16) {
+      p.actualizar(manos, 1, 16);
+      const antes = b.borrando;
+      b.actualizar(p.punos, 16);
+      if (b.borrando && !antes) veces++;
+    }
+  }
+  return veces;
+}
+
+test('solo borran los dos puños, y una vez por gesto', () => {
+  const a = mano(0.3, 0.5, CERRADA);
+  const b = mano(0.7, 0.5, CERRADA, 2, 'izquierda');
+  const abierta = mano(0.7, 0.5, [], 2, 'izquierda');
+  const senala = mano(0.7, 0.5, [0, 2, 3, 4], 2, 'izquierda');
+  expect(borrados([1200, a, b])).toBe(1);
+  expect(borrados([5000, a, b])).toBe(1);
+  expect(borrados([1200, a, b], [600, a, abierta], [1200, a, b])).toBe(2);
+  expect(borrados([4000, a], [4000, a, abierta], [4000, a, senala])).toBe(0);
+  expect(borrados([700, a, b], [600, a, abierta], [700, a, b])).toBe(0);
+});
+
+test('perder un puño un instante no obliga a empezar de nuevo', () => {
+  const a = mano(0.3, 0.5, CERRADA);
+  const b = mano(0.7, 0.5, CERRADA, 2, 'izquierda');
+  expect(borrados([600, a, b], [100, a], [700, a, b])).toBe(1);
 });

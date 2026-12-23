@@ -1,4 +1,5 @@
 import { Grafica } from '../../base/grafica';
+import type { Borrador } from './borrador';
 import { PASO, type Trazo, type Yema } from './pinceles';
 import {
   ACABADO, ARRASTRAR, CORREGIR, DIVERGENCIA, PRESION, REMOLINOS, ROTACION, TRAZO, VERTICES,
@@ -15,9 +16,10 @@ const FILAS_PINTURA = 720;
 /** Repasos de la presión. Menos ahorra poco y deja que la pintura se comprima. */
 const REPASOS = 22;
 const REMOLINO = 9;
-/** Segundos que tardan en frenarse el movimiento y en secarse la pintura. */
-const FRENO = 2.2;
-const SECADO = 25;
+/** Segundos que tarda en frenarse el movimiento. */
+const FRENO = 1.6;
+/** Freno constante, en altos de imagen por segundo al cuadrado: el dibujo acaba quieto del todo. */
+const CUAJO = 0.1;
 /** Altos de imagen. */
 const RADIO = 0.0115;
 const RADIO_EMPUJE = 0.018;
@@ -94,7 +96,7 @@ export class Fluido {
   }
 
   /** Un paso de la simulación, siempre de la misma duración. */
-  avanzar(trazos: readonly Trazo[]): void {
+  avanzar(trazos: readonly Trazo[], caida: number): void {
     if (!this.aspecto) return;
     const { pasadas: p, velocidad: v, presion, pintura, auxiliar } = this;
     for (const { x0, y0, x, y, vx, vy, color, pinta } of trazos) {
@@ -110,7 +112,7 @@ export class Fluido {
     }
     this.pasar(p.rotacion, auxiliar, { velocidad: v.lee });
     this.pasar(p.remolinos, v, { velocidad: v.lee, rotacion: auxiliar }, {
-      dt: PASO, fuerza: REMOLINO,
+      dt: PASO, fuerza: REMOLINO, cuajo: CUAJO,
     });
     this.pasar(p.divergencia, auxiliar, { velocidad: v.lee });
     // Se parte de la presión del paso anterior, que ya casi vale.
@@ -119,14 +121,14 @@ export class Fluido {
     }
     this.pasar(p.corregir, v, { velocidad: v.lee, presion: presion.lee });
     this.pasar(p.arrastrar, v, { campo: v.lee, velocidad: v.lee }, {
-      dt: PASO, queda: Math.exp(-PASO / FRENO),
+      dt: PASO, queda: Math.exp(-PASO / FRENO), caida: 0,
     });
     this.pasar(p.arrastrar, pintura, { campo: pintura.lee, velocidad: v.lee }, {
-      dt: PASO, queda: Math.exp(-PASO / SECADO),
+      dt: PASO, queda: 1, caida,
     });
   }
 
-  dibujar(yemas: readonly Yema[]): void {
+  dibujar(yemas: readonly Yema[], { punos, avance }: Borrador): void {
     this.grafica.comprobar();
     if (!this.aspecto) return;
     const { gl } = this;
@@ -140,7 +142,9 @@ export class Fluido {
     gl.useProgram(programa);
     gl.uniform3fv(this.lugar(this.pasadas.acabado, 'yemas'), lugares);
     gl.uniform3fv(this.lugar(this.pasadas.acabado, 'tonos'), tonos);
-    this.pasar(this.pasadas.acabado, null, { pintura: this.pintura.lee });
+    this.pasar(this.pasadas.acabado, null, { pintura: this.pintura.lee }, {
+      avance, punos: [0, 1].flatMap((i) => [punos[i]?.x ?? 0, punos[i]?.y ?? 0]),
+    });
   }
 
   destruir(): void {
