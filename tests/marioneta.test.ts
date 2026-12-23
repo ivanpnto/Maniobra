@@ -233,3 +233,20 @@ test('una mano nueva recoge la que se quedó en el suelo, aunque sea la otra', (
   expect(v[0]!.suelta).toBe(false);
   expect(v[0]!.puntos.cabeza.x).toBeCloseTo(0.6, 1);
 });
+
+test('con la mano relajada los brazos descansan, y con el dedo arriba siguen en alto', () => {
+  const m = mundo();
+  const relajada = (baja: number) => {
+    const una = mano(0.5, 0.3);
+    una.puntos[8]!.y += baja * 0.17;
+    una.puntos[20]!.y += baja * 0.17;
+    return una;
+  };
+  m.pasar(1500, mano(0.5, 0.3, ['indice', 'menique']));
+  m.pasar(1200, mano(0.5, 0.3));
+  expect(m.puntos().manoA.y).toBeLessThan(m.puntos().hombroA.y);
+  m.pasar(2000, relajada(0.25));
+  const { hombroA, codoA, manoA } = m.puntos();
+  expect(codoA.y).toBeGreaterThan(hombroA.y + 0.05);
+  expect(manoA.y).toBeGreaterThan(codoA.y + 0.045);
+});

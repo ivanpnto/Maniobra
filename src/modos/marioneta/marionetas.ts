@@ -35,6 +35,11 @@ const SUELTO = 0.8;
  * sería más tenso, pero el temblor de la mano se notaría.
  */
 const RECORRIDO = 0.4;
+/**
+ * Parte del recorrido que no tira del brazo. Una mano relajada no baja el dedo del todo: sin este
+ * margen, los brazos se quedarían a medio subir.
+ */
+const DESCANSO = 0.35;
 
 /**
  * Dónde cuelga cada hilo en la cruceta, y cuánto sube y se abre hacia fuera al tirar de él. Sin
@@ -257,7 +262,8 @@ function tirar({ mano, base, tiron, recogido }: Marioneta): void {
     base[dedo] = recogido < 1
       ? altura
       : Math.max(altura - RECORRIDO, Math.min(altura, base[dedo]));
-    tiron[dedo] = (altura - base[dedo]) / RECORRIDO;
+    const subida = (altura - base[dedo]) / RECORRIDO;
+    tiron[dedo] = Math.max(0, (subida - DESCANSO) / (1 - DESCANSO));
   }
   tiron.pulgar = mano.dedos.pulgar;
   tiron.anular = mano.dedos.anular;
