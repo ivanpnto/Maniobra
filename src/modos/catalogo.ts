@@ -29,3 +29,13 @@ export const CATALOGO: FichaModo[] = [
     cargar: () => import('./malabares'),
   },
 ];
+
+// Los modos a medias se prueban con `npm run dev`, pero no llegan a la web publicada.
+if (import.meta.env.DEV) {
+  CATALOGO.push({
+    id: 'marioneta',
+    nombre: 'Marioneta',
+    descripcion: 'Dale vida con los dedos',
+    cargar: () => import('./marioneta'),
+  });
+}

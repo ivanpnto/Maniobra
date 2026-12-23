@@ -1,0 +1,19 @@
+.marioneta-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.marioneta-ayuda {
+  position: absolute;
+  bottom: 6vh;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  margin: 0;
+  padding: 0.6rem 1.1rem;
+  font-size: 1.25rem;
+  text-align: center;
+  background: #1c1c1fe6;
+  border-radius: 0.75rem;
+}
