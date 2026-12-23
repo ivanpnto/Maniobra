@@ -91,6 +91,12 @@ export class Cuerpo {
     }
   }
 
+  /** En altos de imagen por segundo. */
+  velocidad(parte: Parte): number {
+    const n = this.puntos[parte];
+    return Math.hypot(n.x - n.antesX, n.y - n.antesY) / PASO;
+  }
+
   private mover(): void {
     const freno = Math.exp(-AIRE * PASO);
     for (const parte of PARTES) {

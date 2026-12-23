@@ -68,9 +68,14 @@ test('doblar el pulgar levanta la rodilla', () => {
 
 test('el puño la deja caer y al abrirlo se levanta', () => {
   const m = mundo();
-  m.pasar(1500, mano(0.5, 0.3));
+  m.pasar(3000, mano(0.5, 0.3));
   const cabeza = m.puntos().cabeza.y;
-  m.pasar(1500, mano(0.5, 0.3, [...ORDEN]));
+  expect(m.pasar(16, mano(0.5, 0.3))[0]!.boca).toBeLessThan(0.05);
+  let boca = 0;
+  for (let t = 0; t < 1500; t += 16) {
+    boca = Math.max(boca, m.pasar(16, mano(0.5, 0.3, [...ORDEN]))[0]!.boca);
+  }
+  expect(boca).toBeGreaterThan(0.4);
   expect(m.puntos().cabeza.y).toBeGreaterThan(cabeza + 0.12);
   for (let t = 0; t < 2500; t += 16) {
     m.pasar(16, mano(0.5, 0.3));
@@ -128,4 +133,5 @@ test('se mueve igual a 30, 60 y 144 imágenes por segundo', () => {
 test('cada mano lleva la suya', () => {
   const v = mundo().pasar(1000, mano(0.25, 0.3), mano(0.75, 0.3, [], 2));
   expect(v.map((m) => m.id)).toEqual([1, 2]);
+  expect(new Set(v.map((m) => m.traje)).size).toBe(2);
 });

@@ -14,6 +14,8 @@ export function crear(): Modo {
 
   const marionetas = new Marionetas();
   let visibles: readonly MarionetaVisible[] = [];
+  /** Al dejarla caer una vez ya se sabe todo, y la ayuda taparía el suelo. */
+  let aprendido = false;
   let video: HTMLVideoElement;
 
   return {
@@ -28,6 +30,8 @@ export function crear(): Modo {
       );
       const aspecto = video.videoWidth / video.videoHeight;
       visibles = marionetas.actualizar(manos, zona.abajo - 0.02, aspecto, dt);
+      aprendido ||= manos.length > 0 && visibles.some((m) => m.suelta);
+      ayuda.hidden = aprendido && visibles.length > 0;
       const texto = visibles.length
         ? 'Dobla un dedo para tirar de su hilo. Cierra el puño para dejarla caer'
         : 'Levanta una mano abierta';

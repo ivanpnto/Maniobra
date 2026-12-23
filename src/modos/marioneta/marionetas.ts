@@ -51,6 +51,12 @@ export interface MarionetaVisible {
   puntos: Record<Parte, Punto>;
   hilos: HiloVisible[];
   opacidad: number;
+  /** Cuál de los atuendos lleva: dos a la vez nunca repiten. */
+  traje: number;
+  /** De 0, cerrada, a 1, abierta: se abre con la velocidad de la cabeza. */
+  boca: number;
+  /** La mano la ha dejado caer. */
+  suelta: boolean;
 }
 
 interface Marioneta {
@@ -65,6 +71,8 @@ interface Marioneta {
   suelta: boolean;
   perdida: number;
   opacidad: number;
+  traje: number;
+  boca: number;
 }
 
 /** Una marioneta por mano. Mide en altos de imagen, sin espejo. */
@@ -90,7 +98,10 @@ export class Marionetas {
       }
       const tiempo = (this.vistas.get(mano.id) ?? 0) + dt;
       vistas.set(mano.id, tiempo);
-      if (tiempo >= APARECER && !cerrada(lectura, SOLTAR)) this.porMano.set(mano.id, nueva(lectura));
+      if (tiempo < APARECER || cerrada(lectura, SOLTAR)) continue;
+      const usados = [...this.porMano.values()].map((otra) => otra.traje);
+      const traje = usados.includes(0) ? 1 : 0;
+      this.porMano.set(mano.id, nueva(lectura, traje));
     }
     this.vistas = vistas;
 
@@ -111,6 +122,8 @@ export class Marionetas {
       const hilos = colgar(m);
       m.cuerpo.actualizar(m.hilos, hilos, suelo, dt);
       m.hilos = hilos;
+      const grito = Math.min(1, Math.max(0, m.cuerpo.velocidad('cabeza') - 0.25) / 0.7);
+      m.boca += (grito - m.boca) * (1 - Math.exp(-dt / (grito > m.boca ? 40 : 220)));
       const seVa = m.perdida > ESPERA;
       m.opacidad = Math.max(0, Math.min(1, m.opacidad + (seVa ? -dt : dt) / FUNDIDO));
       if (seVa && m.opacidad === 0) this.porMano.delete(id);
@@ -123,7 +136,7 @@ function cerrada({ dedos }: Tirones, umbral: number): boolean {
   return Math.min(dedos.indice, dedos.corazon, dedos.anular, dedos.menique) > umbral;
 }
 
-function nueva(mano: Tirones): Marioneta {
+function nueva(mano: Tirones, traje: number): Marioneta {
   return {
     cuerpo: new Cuerpo(mano.x, mano.y + bajada(mano), mano.lado),
     mano,
@@ -134,6 +147,8 @@ function nueva(mano: Tirones): Marioneta {
     suelta: false,
     perdida: 0,
     opacidad: 0,
+    traje,
+    boca: 0,
   };
 }
 
@@ -198,6 +213,9 @@ function visible(id: number, m: Marioneta): MarionetaVisible {
     id,
     puntos: m.cuerpo.puntos,
     opacidad: m.opacidad,
+    traje: m.traje,
+    boca: m.boca,
+    suelta: m.suelta,
     hilos: m.hilos.map((hilo, i) => {
       const hasta = m.cuerpo.puntos[hilo.parte];
       const holgura = hilo.largo - Math.hypot(hasta.x - hilo.x, hasta.y - hilo.y);
