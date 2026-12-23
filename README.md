@@ -1,160 +1,187 @@
 # Maniobra
 
-[![Pruebas](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml)
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/ivanpnto/Maniobra/actions/workflows/ci.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Hechizos, malabares, marionetas, pintura y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
+**Spells, juggling, puppets, paint and camera filters controlled with your bare hands, in the browser.** A webcam tracks both hands, and after the first click the mouse is no longer needed.
 
-**[Pruébalo en tu navegador](https://ivanpnto.github.io/Maniobra/)**: necesitas un ordenador con cámara, y la primera visita descarga unos 22 MB.
+**[Live demo](https://ivanpnto.github.io/Maniobra/)**: needs a computer with a webcam. The first visit downloads about 22 MB. The interface is in Spanish.
 
-![Una mano invoca un escudo; la otra enciende una llama, dispara contra el escudo y las dos estiran un rayo](docs/demo.webp)
+![One hand summons a shield while the other lights a flame and shoots at the shield, then both stretch a lightning bolt](docs/demo.webp)
 
-<sub>La web real, con manos y habitación generadas por ordenador en lugar de una cámara.</sub>
+<sub>The real app, with computer-generated hands and room instead of a camera.</sub>
 
-## Modos
+## Modes
 
-### Hechizos
+| Mode | What it does |
+|---|---|
+| **Hechizos** (spells) | Neon shield, flame, lightning and shots that bounce off the shield |
+| **Malabares** (juggling) | Catch and throw up to three cartoon balls and beat your record |
+| **Marioneta** (puppet) | A skeleton hangs from your fingers on a theater stage |
+| **Pintura** (paint) | Thick paint that flows, swirls and mixes, simulated on the GPU |
+| **Imagen** (image) | Brightness, saturation and filters, optionally inside a frame you open with your hands |
 
-| Hechizo | Gesto |
-| --- | --- |
-| **Escudo** | Enseña la palma abierta y mantenla quieta un segundo. |
-| **Fuego** | Cierra el puño segundo y medio y ábrelo. Se apaga con otro puño, o si la palma deja de mirar a la cámara o hacia arriba. |
-| **Rayo** | Junta índice y pulgar en las dos manos y sepáralas. |
-| **Disparo** | Apunta de lado con el índice y el pulgar levantado, y baja el pulgar. Con dos dedos sale más grande y lento. Rebota en los bordes y en el escudo de la otra mano. |
+### Spells
 
-| Escudo y fuego | Disparo contra el escudo | Rayo |
-| --- | --- | --- |
-| ![Escudo azul en una mano y llama en la otra](docs/escudo-y-fuego.webp) | ![Un disparo verde rebota en el escudo](docs/disparo.webp) | ![Un rayo violeta une las dos manos](docs/rayo.webp) |
+| Spell | Gesture |
+|---|---|
+| **Shield** | Show your open palm and hold it still for one second. |
+| **Fire** | Close your fist for a second and a half, then open it. Another fist puts it out, and so does turning the palm away from the camera or downwards. |
+| **Lightning** | Pinch thumb and index finger with both hands, then pull them apart. |
+| **Shot** | Point sideways with your index finger and your thumb up, then lower the thumb. With two fingers the shot is bigger and slower. It bounces off the edges and off the other hand's shield. |
 
-### Malabares
+| Shield and fire | Shot against the shield | Lightning |
+|---|---|---|
+| ![Blue shield on one hand and a flame on the other](docs/escudo-y-fuego.webp) | ![A green shot bounces off the shield](docs/disparo.webp) | ![A violet lightning bolt joins both hands](docs/rayo.webp) |
 
-Pellizca la pelota para cogerla, lánzala hacia arriba abriendo los dedos y vuelve a cogerla. Cada 10 capturas seguidas entra otra pelota, hasta tres. Si cae una, acaba la ronda. El récord se guarda en el navegador.
+### Juggling
 
-| Tres pelotas | Pelota nueva | Récord |
-| --- | --- | --- |
-| ![Tres pelotas de dibujo animado en el aire](docs/malabares.webp) | ![Un cartel anuncia la segunda pelota](docs/malabares-pelota.webp) | ![Confeti al batir el récord](docs/malabares-record.webp) |
+Pinch the ball to catch it, throw it upwards by opening your fingers, and catch it again. Every 10 catches in a row another ball comes in, up to three. The round ends when one falls. The record is kept in the browser.
 
-### Marioneta
+| Three balls | New ball | Record |
+|---|---|---|
+| ![Three cartoon balls in the air](docs/malabares.webp) | ![A sign announces the second ball](docs/malabares-pelota.webp) | ![Confetti after beating the record](docs/malabares-record.webp) |
 
-Levanta una mano abierta y un esqueleto colgará de tus dedos. Con las dos manos salen dos.
+### Puppet
 
-| Gesto | Qué hace |
-| --- | --- |
-| **Levantar o bajar el índice o el meñique** | Levanta o baja un brazo. |
-| **Doblar el pulgar o el anular** | Levanta una rodilla. |
-| **Cerrar el puño** | La deja caer; al abrir la mano se vuelve a levantar. |
-| **Acercar las dos marionetas con los índices levantados** | Se chocan las manos. |
+Raise an open hand and a skeleton hangs from your fingers. Two hands bring out two. Each finger plays a xylophone note, and the bones rattle when they hit the stage.
 
-Cada dedo toca una nota de xilófono y los huesos suenan al chocar contra las tablas.
+| Gesture | What it does |
+|---|---|
+| **Raise or lower the index or little finger** | Raises or lowers an arm. |
+| **Bend the thumb or ring finger** | Lifts a knee. |
+| **Close your fist** | Drops the puppet. Opening the hand picks it up again. |
+| **Bring both puppets together with the index fingers raised** | They high-five. |
 
-| Función a dos manos | Choque de manos | Al cerrar el puño |
-| --- | --- | --- |
-| ![Dos esqueletos cuelgan de dos manos en un escenario con telón rojo](docs/marioneta.webp) | ![Los dos esqueletos se chocan las manos](docs/marioneta-choque.webp) | ![Un esqueleto caído sobre las tablas](docs/marioneta-caida.webp) |
+| Two-handed show | High five | Closed fist |
+|---|---|---|
+| ![Two skeletons hang from two hands on a stage with a red curtain](docs/marioneta.webp) | ![Both skeletons high-five](docs/marioneta-choque.webp) | ![A skeleton collapsed on the stage](docs/marioneta-caida.webp) |
 
-### Pintura
+### Paint
 
-Cada dedo suelta un color de pintura espesa que se empuja, se mezcla y hace remolinos. Al parar, el dibujo se queda quieto.
+Each finger drops one color of thick paint. When you stop, the drawing stays still.
 
-| Gesto | Qué hace |
-| --- | --- |
-| **Mover los dedos estirados** | Pintan. Con solo el índice, se dibuja una línea. |
-| **Mover un puño** | Remueve la pintura sin añadir más. |
-| **Cerrar los dos puños un segundo** | Borra: la pintura se escurre hacia abajo. |
-| **Mantener el puño un segundo sobre Guardar** | Descarga el dibujo a 1920×1080, sin la imagen de la cámara. |
+| Gesture | What it does |
+|---|---|
+| **Move your extended fingers** | Paints. With only the index finger, you draw a line. |
+| **Move a fist** | Stirs the paint without adding more. |
+| **Close both fists for one second** | Erases: the paint drips down. |
+| **Hold a fist for one second over Guardar (save)** | Downloads the drawing at 1920×1080, without the camera image. |
 
-| Pintando | Al borrar | Dibujo guardado |
-| --- | --- | --- |
-| ![Dos manos dejan remolinos de pintura de colores](docs/pintura.webp) | ![La pintura se escurre bajo dos puños](docs/pintura-borrar.webp) | ![Remolinos de pintura sobre un fondo claro](docs/pintura-guardada.webp) |
+| Painting | Erasing | Saved drawing |
+|---|---|---|
+| ![Two hands leave swirls of colored paint](docs/pintura.webp) | ![The paint drips under two fists](docs/pintura-borrar.webp) | ![Paint swirls on a light background](docs/pintura-guardada.webp) |
 
-### Imagen
+### Image
 
-Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, pixelado o cámara térmica simulada. Al pellizcar en el aire con las dos manos y separarlas se abre un marco, y el filtro solo actúa dentro.
+Two sliders change brightness and saturation, and there are comic, pixelated and simulated thermal filters. Pinch in the air with both hands and pull them apart to open a frame: the filter then applies only inside it.
 
-| Menú | Marco con cómic | Marco con térmica |
-| --- | --- | --- |
-| ![Menú con las manos resaltadas](docs/menu.webp) | ![Filtro de cómic dentro del marco](docs/imagen-comic.webp) | ![Filtro térmico dentro del marco](docs/imagen-termica.webp) |
+| Menu | Comic frame | Thermal frame |
+|---|---|---|
+| ![Menu with the hands highlighted](docs/menu.webp) | ![Comic filter inside the frame](docs/imagen-comic.webp) | ![Thermal filter inside the frame](docs/imagen-termica.webp) |
 
-## Manejo
+## Controls
 
-- **Elegir:** apunta con el índice y junta índice y pulgar.
-- **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
-- **Sonido:** todos los modos suenan menos Imagen. Se silencian manteniendo el índice sobre **Silenciar**, y la web lo recuerda. En Marioneta hay que señalar con los otros tres dedos cerrados, porque se juega con las manos junto al botón.
-- **Sin manos:** los menús y botones también funcionan con ratón y teclado, y `Esc` cierra el modo.
-- **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
+| Action | How |
+|---|---|
+| Select | Point with your index finger and pinch. |
+| Leave a mode | Hold your index finger over **Salir** (exit) for one second, or press `Esc`. |
+| Mute | Hold your index finger over **Silenciar** (mute). The choice is remembered. In the puppet mode, keep the other three fingers closed. |
+| No hands | Menus and buttons also work with mouse and keyboard. |
+| Diagnostics | Press `D` to see frame rate, detection time and quality level, or to record a 30-second measurement. |
 
-## Ponerlo en marcha
+## Tech stack
 
-Necesitas Git, [Node.js](https://nodejs.org) 22.12 o posterior, una cámara y un navegador con WebGL 2.
+| Layer | Technologies |
+|---|---|
+| Language and build | TypeScript, Vite |
+| Hand tracking | MediaPipe Hand Landmarker (21 points per hand) |
+| Graphics | WebGL 2 with hand-written GLSL shaders, Canvas 2D |
+| Sound | Web Audio, synthesized in code with no audio files |
+| Testing & CI | Vitest, GitHub Actions, automatic deployment to GitHub Pages |
 
-```sh
+There are no graphics, physics or UI libraries: MediaPipe is the only runtime dependency.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  camera[Camera] --> detector[MediaPipe<br>21 points per hand]
+  detector --> tracking[Tracking<br>which hand is which]
+  tracking --> hands[Hands<br>cursor and pinch]
+  hands --> menu[Menu and buttons]
+  hands --> mode[Open mode]
+  camera --> mode
+  mode --> screen[WebGL 2 or Canvas 2D]
+```
+
+- **Isolated modes:** a test fails if a mode imports code from another mode, the camera or MediaPipe. Modes can be added or removed without touching the rest.
+- **One file knows MediaPipe:** only `detector.ts` depends on it, so it can be replaced or moved to a worker without changing its callers.
+- **Hands with memory:** the detector can swap left and right during fast movements, so each hand is matched with its previous position and velocity.
+- **Gestures measured in palm sizes:** they work the same near or far from the camera. Pinching uses one threshold to close and another to open, which avoids flickering.
+- **Deliberate spells:** they need some time to trigger and tolerate brief detection failures. They are slightly slower in exchange for not firing by accident.
+- **Rules apart from drawing:** the juggling game only reports what happens, and other pieces draw it and play it. A simulated player can therefore play whole rounds in the tests.
+- **Small custom puppet physics:** thirteen points joined by rigid pieces and hung from strings, at a fixed 480 steps per second, so it moves the same on any screen.
+- **Paint as a GPU fluid simulation:** each step carries velocity and color, reinforces swirls and subtracts pressure. Velocity uses a grid with four times fewer rows than color, because the eye follows the color.
+- **Adaptive quality:** below 45 frames per second, the app draws at a lower resolution and detects hands less often. It goes back up when there is room to spare, and stops trying if lowering the quality does not help.
+- **Plain HTML buttons:** a hand gesture ends up as a click, so mouse and keyboard work without separate code.
+
+## Performance
+
+| Setup | Result |
+|---|---|
+| Windows, Edge, GTX 1660 SUPER | 60 frames per second, about 10 ms per detection |
+| Browser without GPU acceleration | Choppy. The app shows a warning and detects hands on the CPU, about four times faster than emulating a GPU |
+
+It is designed for desktop computers and has not been tested on phones. If it runs slowly, check that hardware acceleration is enabled in the browser.
+
+## Getting started
+
+**Prerequisites:** [Node.js](https://nodejs.org) 22.12 or newer, a webcam and a browser with WebGL 2.
+
+```bash
 git clone https://github.com/ivanpnto/Maniobra.git
 cd Maniobra
 npm install
 npm run dev
 ```
 
-Abre la dirección que aparece en la terminal y acepta el aviso.
+Open the address shown in the terminal and accept the notice.
 
-| Orden | Qué hace |
-| --- | --- |
-| `npm run dev` | Arranca la web en local |
-| `npm test` | Ejecuta las pruebas |
-| `npm run build` | Comprueba los tipos y genera la web en `dist/` |
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app locally |
+| `npm test` | Runs the tests |
+| `npm run build` | Checks the types and builds the app into `dist/` |
 
-Cada cambio en `main` que pasa las pruebas se publica solo en GitHub Pages.
+### Adding a mode
 
-Está pensado para ordenador y probado en Windows con Edge, donde va a 60 imágenes por segundo con una GTX 1660 SUPER. En móvil no está probado. En equipos más lentos baja sola la calidad hasta ir fluida; la tecla `D` muestra en qué nivel está. Si aun así va a tirones, comprueba que el navegador tenga activada la aceleración por hardware: la web avisa cuando detecta que no la usa.
+1. Create `src/modos/your-mode/index.ts` and export `crear()`, which returns a `Modo` (`iniciar`, `actualizar`, `dibujar` and `destruir`).
+2. Add it to `src/modos/catalogo.ts`. The menu picks it up from there.
 
-## Cómo funciona
+## Project structure
 
-```mermaid
-flowchart LR
-  camara[Cámara] --> detector[MediaPipe<br>21 puntos por mano]
-  detector --> seguimiento[Seguimiento<br>qué mano es cuál]
-  seguimiento --> manos[Manos<br>cursor y pellizco]
-  manos --> menu[Menú y botones]
-  manos --> modo[Modo abierto]
-  camara --> modo
-  modo --> webgl[WebGL 2]
+```
+Maniobra/
+├── src/
+│   ├── base/            Camera, detection, tracking, gestures, sound and adaptive quality
+│   ├── menu/            Main menu, built from the mode catalog
+│   └── modos/           One folder per mode, all following the contract in base/modo.ts
+├── tests/               Gestures, tracking, physics and isolation between modes
+├── public/              Hand model and preview image
+├── scripts/             Copies the MediaPipe engine before running or building
+├── docs/                Images for this README
+└── .github/workflows/   CI and deployment pipeline
 ```
 
-| Carpeta | Contenido |
-| --- | --- |
-| `src/base/` | Lo común: cámara, detección, seguimiento, gestos, cursor, sonido y diagnóstico |
-| `src/menu/` | El menú, generado a partir de `src/modos/catalogo.ts` |
-| `src/modos/` | Una carpeta por modo; todos cumplen el contrato de `src/base/modo.ts` |
-| `tests/` | Pruebas de gestos, seguimiento, física y aislamiento entre modos |
+## Privacy
 
-### Decisiones de diseño
+Video is processed on your computer and is never sent anywhere. MediaPipe does send [performance and usage metrics](https://goo.gle/mediapipe-privacy) to Google, so the app asks for consent before loading it.
 
-- **Los modos no se conocen entre sí.** Una prueba falla si uno importa código de otro, de la cámara o de MediaPipe. Así se puede añadir o quitar un modo sin tocar el resto.
-- **Solo `detector.ts` conoce MediaPipe.** Puede cambiarse o moverse a un *worker* sin que se entere nadie más.
-- **Cada mano tiene memoria.** El detector puede confundir izquierda y derecha al moverlas rápido, así que cada una se empareja con su posición y velocidad anteriores.
-- **Los gestos se miden en tamaños de palma.** Funcionan igual cerca o lejos de la cámara. El pellizco usa un umbral para cerrarse y otro para abrirse, y así no parpadea.
-- **Los hechizos distinguen la intención.** Piden tiempo antes de activarse, toleran fallos breves del detector y cada mano sostiene solo uno. Es algo más lento, a cambio de que no salten sin querer.
-- **La luz se calcula en la gráfica.** Cada hechizo es un *shader* que solo pinta su zona y se suma a la cámara oscurecida, sin librerías de gráficos.
-- **El sonido se crea por código.** No hay archivos que descargar ni licencias que revisar, y puede seguir al gesto: el rayo sube de tono al separar las manos.
-- **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
-- **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. El detector pierde las manos a ratos, así que cada muñeco espera a la suya antes de caerse.
-- **La pintura es un fluido simulado en la gráfica.** En cada paso arrastra la velocidad y el color, refuerza los remolinos y resta la presión para que nada se comprima. La velocidad se calcula en una malla cuatro veces menor que la del color, porque el ojo sigue el color. Por debajo de cierta velocidad se detiene del todo: si no, el dibujo seguiría moviéndose y los colores acabarían sucios.
-- **La calidad se adapta al equipo.** Si la pantalla baja de 45 imágenes por segundo, se dibuja a menos resolución y se detectan las manos con menos frecuencia. Si sobra fluidez, vuelve a subir, y si bajar no mejora nada, la recupera. Sin tarjeta gráfica, las manos se detectan con el procesador, que en ese caso es unas cuatro veces más rápido.
-- **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
+## Third-party code
 
-### Añadir un modo
+[MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) and its Hand Landmarker model, by Google, under the Apache License 2.0. The model is included in `public/modelos/` along with [its license](public/modelos/LICENSE).
 
-1. Crea `src/modos/tu-modo/index.ts` y exporta `crear()`, que devuelve un `Modo` (`iniciar`, `actualizar`, `dibujar` y `destruir`).
-2. Añádelo a `src/modos/catalogo.ts`. El menú lo mostrará solo.
+## License
 
-Mientras esté a medias, añádelo solo si `import.meta.env.DEV` es cierto: aparecerá con `npm run dev`, pero no en la web publicada.
-
-Idea para más adelante: una mascota virtual.
-
-## Privacidad
-
-El vídeo se procesa en tu equipo y no se envía a ningún sitio. MediaPipe sí envía a Google [métricas de rendimiento y uso](https://goo.gle/mediapipe-privacy), por lo que la web pide aceptarlo antes de cargarlo.
-
-## Licencia
-
-El código de Maniobra tiene [licencia MIT](LICENSE).
-
-La detección usa [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) y su modelo Hand Landmarker, ambos de Google y con licencia Apache 2.0. El modelo está incluido en `public/modelos/`, junto a [su licencia](public/modelos/LICENSE).
+Released under the [MIT License](LICENSE).

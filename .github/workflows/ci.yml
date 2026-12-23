@@ -1,4 +1,4 @@
-name: Pruebas
+name: CI
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  pruebas:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,9 +25,9 @@ jobs:
         with:
           path: dist
 
-  # Solo se publica lo que ha pasado las pruebas.
-  publicar:
-    needs: pruebas
+  # Only what has passed the tests gets published.
+  deploy:
+    needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -35,7 +35,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.publicacion.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: publicacion
+      - id: deployment
         uses: actions/deploy-pages@v5
