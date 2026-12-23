@@ -1,3 +1,4 @@
+import type { Zona } from '../../base/puntero';
 import type { BalaVisible, EscudoVisible, ImpactoVisible } from './luz';
 import type { Punteria } from './pistola';
 
@@ -14,14 +15,6 @@ const IMPACTO_RADIO = 3.2;
 const MAXIMO = 12;
 /** Avance máximo entre comprobaciones, para no atravesar un escudo con la web a tirones. */
 const PASO = 0.02;
-
-/** Parte de la imagen que se ve en la ventana, de 0 a 1. */
-export interface Limites {
-  izquierda: number;
-  derecha: number;
-  arriba: number;
-  abajo: number;
-}
 
 export interface Golpe {
   id: number;
@@ -86,7 +79,7 @@ export class Balas {
   /** Mueve las balas y devuelve los golpes que han recibido los escudos. */
   actualizar(
     escudos: readonly EscudoVisible[],
-    limites: Limites,
+    limites: Zona,
     aspecto: number,
     dt: number,
   ): readonly Golpe[] {
@@ -122,7 +115,7 @@ export class Balas {
     return this.choques.map((c) => c.visible);
   }
 
-  private bordes(b: Bala, limites: Limites, aspecto: number): void {
+  private bordes(b: Bala, limites: Zona, aspecto: number): void {
     const x = Math.min(limites.derecha * aspecto, Math.max(limites.izquierda * aspecto, b.x));
     const y = Math.min(limites.abajo, Math.max(limites.arriba, b.y));
     const nx = Math.sign(x - b.x);

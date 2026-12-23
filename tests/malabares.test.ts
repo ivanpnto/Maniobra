@@ -1,0 +1,148 @@
+import { expect, test } from 'vitest';
+import type { PuntoMano } from '../src/base/detector';
+import type { Mano } from '../src/base/manos';
+import { zonaVisible } from '../src/base/puntero';
+import { Juego, RADIO } from '../src/modos/malabares/juego';
+import { GRAVEDAD, lanzar, Rastro } from '../src/modos/malabares/lanzamiento';
+
+const ZONA = { izquierda: 0, derecha: 1, arriba: 0, abajo: 1 };
+const ASPECTO = 16 / 9;
+
+/** Mano con los dedos en (x, y), en altos de imagen. */
+function mano(x: number, y: number, pellizco: boolean, acabaDePellizcar = false, id = 1): Mano {
+  const puntos: PuntoMano[] = Array.from({ length: 21 }, () => ({ x: x / ASPECTO, y, z: 0 }));
+  puntos[0] = { x: x / ASPECTO, y: y + 0.25, z: 0 };
+  puntos[9] = { x: x / ASPECTO, y: y + 0.1, z: 0 };
+  return {
+    id, lado: 'derecha', puntos, pellizco, acabaDePellizcar,
+    cursor: { x: 0, y: 0 }, agarre: { x: 0, y: 0 },
+  };
+}
+
+/** Un jugador de mentira que mueve la mano y coge la pelota donde esté. */
+function mesa(record = 0, dt = 16) {
+  const juego = new Juego(record);
+  const paso = (...manos: Mano[]) => juego.actualizar(manos, ZONA, ASPECTO, dt);
+  paso();
+  const pelota = () => juego.pelotas[0]!;
+  const coger = (id = 1) => {
+    const { x, y } = pelota();
+    paso(mano(x, y, true, true, id));
+    paso(mano(x, y, true, false, id));
+  };
+  /** Sube la mano `v` altos por segundo durante 160 ms y abre los dedos. */
+  const tirar = (v: number, vx = 0) => {
+    const { x, y } = pelota();
+    const s = dt / 1000;
+    const pasos = Math.round(160 / dt);
+    for (let i = 1; i <= pasos; i++) paso(mano(x + vx * s * i, y - v * s * i, true));
+    paso(mano(x + vx * s * pasos, y - v * s * pasos, false));
+  };
+  const volar = (ms: number, hasta = () => false) => {
+    for (let t = 0; t < ms && !hasta(); t += dt) paso();
+  };
+  return { juego, paso, pelota, coger, tirar, volar };
+}
+
+test('el rastro da la velocidad más alta de la subida, no la del frenazo', () => {
+  const r = new Rastro();
+  let y = 1;
+  for (let t = 0; t <= 96; t += 16) r.anotar(0, (y -= 0.032), t);
+  for (let t = 112; t <= 144; t += 16) r.anotar(0, y, t);
+  expect(r.velocidad().y).toBeCloseTo(-2, 1);
+  expect(new Rastro().velocidad()).toEqual({ x: 0, y: 0 });
+});
+
+test('un lanzamiento más fuerte sube más, pero nunca se sale por arriba', () => {
+  const altura = (v: number) => lanzar({ x: 0, y: -v }, 0.6).y ** 2 / (2 * GRAVEDAD);
+  expect(altura(1)).toBeGreaterThan(0.08);
+  expect(altura(2)).toBeGreaterThan(altura(1) * 1.5);
+  expect(altura(50)).toBeLessThanOrEqual(0.6 + 1e-9);
+  const inclinado = lanzar({ x: 0.5, y: -1 }, 0.6);
+  expect(inclinado.x / inclinado.y).toBeCloseTo(-0.5);
+});
+
+test('coger, lanzar y volver a coger cuenta una captura', () => {
+  const m = mesa();
+  m.volar(3000);
+  expect(m.pelota().estado).toBe('espera'); // No cae hasta que alguien empieza.
+  m.coger();
+  expect(m.juego.fase).toBe('jugando');
+  m.tirar(2);
+  expect(m.pelota().estado).toBe('aire');
+  m.volar(3000, () => m.pelota().vy > 0.5);
+  m.coger();
+  expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: true });
+});
+
+test('soltarla y cogerla enseguida no cuenta', () => {
+  const m = mesa();
+  m.coger();
+  m.tirar(0.5);
+  m.volar(100);
+  m.coger();
+  expect(m.pelota().estado).toBe('cogida');
+  expect(m.juego.capturas).toBe(0);
+});
+
+test('no se coge con la mano ya cerrada ni desde lejos, y sí cerrando un poco antes', () => {
+  const m = mesa();
+  const { x, y } = m.pelota();
+  m.paso(mano(x + 0.4, y, true, true));
+  for (let i = 0; i < 20; i++) m.paso(mano(x + 0.4 - i * 0.02, y, true));
+  expect(m.pelota().estado).toBe('espera');
+  m.paso(mano(x + 0.2, y, true, true));
+  m.paso(mano(x + 0.1, y, true));
+  expect(m.pelota().estado).toBe('cogida');
+});
+
+test('si la mano desaparece mientras lanza, la pelota sale igual', () => {
+  const m = mesa();
+  m.coger();
+  const { x, y } = m.pelota();
+  for (let i = 1; i <= 10; i++) m.paso(mano(x, y - i * 0.03, true));
+  m.paso();
+  expect(m.pelota().estado).toBe('aire');
+  expect(m.pelota().vy).toBeLessThan(-0.5);
+});
+
+test('al caer acaba la ronda, guarda el récord y ofrece otra pelota', () => {
+  const m = mesa(5);
+  m.coger();
+  m.tirar(1.5);
+  m.volar(5000, () => m.juego.fase === 'caida');
+  expect(m.juego).toMatchObject({ fase: 'caida', record: 5, superado: false });
+  m.volar(1500);
+  expect(m.pelota().estado).toBe('espera');
+});
+
+test('rebota en los lados sin salirse', () => {
+  const m = mesa();
+  m.coger();
+  m.tirar(2, 4);
+  let maxima = 0;
+  m.volar(1500, () => ((maxima = Math.max(maxima, m.juego.pelotas[0]?.x ?? 0)), false));
+  expect(maxima).toBeCloseTo(ASPECTO - RADIO, 1);
+  expect(maxima).toBeLessThanOrEqual(ASPECTO - RADIO + 1e-9);
+});
+
+test('la altura no depende de la fluidez de la pantalla', () => {
+  const alturas = [8, 16, 32].map((dt) => {
+    const m = mesa(0, dt);
+    m.coger();
+    m.tirar(1.5);
+    let minima = 1;
+    m.volar(2000, () => ((minima = Math.min(minima, m.juego.pelotas[0]?.y ?? 1)), false));
+    return minima;
+  });
+  expect(Math.max(...alturas) - Math.min(...alturas)).toBeLessThan(0.05);
+});
+
+test('la zona visible quita lo que recorta la ventana', () => {
+  const imagen = { ancho: 1280, alto: 720 };
+  expect(zonaVisible(imagen, { ancho: 640, alto: 360 })).toEqual(ZONA);
+  // En una ventana cuadrada solo se ve el centro.
+  const { izquierda, derecha, arriba, abajo } = zonaVisible(imagen, { ancho: 500, alto: 500 });
+  expect([izquierda, derecha]).toEqual([expect.closeTo(0.21875), expect.closeTo(0.78125)]);
+  expect([arriba, abajo]).toEqual([0, 1]);
+});

@@ -1,6 +1,6 @@
 import type { Modo } from '../../base/modo';
-import { aImagen } from '../../base/puntero';
-import { Balas, type Limites } from './balas';
+import { zonaVisible } from '../../base/puntero';
+import { Balas } from './balas';
 import { Escudos } from './escudos';
 import './estilos.css';
 import { Fuegos } from './fuegos';
@@ -35,16 +35,6 @@ export function crear(): Modo {
   }
   aprender();
 
-  /** Los bordes de la ventana, no los de la imagen: la cámara se recorta para llenarla. */
-  function limites(): Limites {
-    const imagen = { ancho: video.videoWidth, alto: video.videoHeight };
-    const ventana = { ancho: innerWidth, alto: innerHeight };
-    // La imagen se ve en espejo: su izquierda es la derecha de la ventana.
-    const a = aImagen({ x: innerWidth, y: 0 }, imagen, ventana);
-    const b = aImagen({ x: 0, y: innerHeight }, imagen, ventana);
-    return { izquierda: a.x, derecha: b.x, arriba: a.y, abajo: b.y };
-  }
-
   let video: HTMLVideoElement;
   let luz: Luz | undefined;
   let ultimaImagen = -1;
@@ -74,7 +64,11 @@ export function crear(): Modo {
         (id) => fuegos.ocupada(id) || rayos.ocupada(id) || pistolas.ocupada(id),
       );
 
-      const golpes = balas.actualizar(escena.escudos, limites(), aspecto, dt);
+      const zona = zonaVisible(
+        { ancho: video.videoWidth, alto: video.videoHeight },
+        { ancho: innerWidth, alto: innerHeight },
+      );
+      const golpes = balas.actualizar(escena.escudos, zona, aspecto, dt);
       for (const g of golpes) escudos.golpear(g.id, g.angulo, g.fuerza);
       const disparos = armas.filter((p) => p.dispara);
       for (const p of disparos) balas.disparar(p, escena.escudos, aspecto);

@@ -24,6 +24,22 @@ export function aImagen(p: Punto, imagen: Medidas, ventana: Medidas): Punto {
   };
 }
 
+/** Parte de la imagen que se ve en la ventana, de 0 a 1 y sin espejo. */
+export interface Zona {
+  izquierda: number;
+  derecha: number;
+  arriba: number;
+  abajo: number;
+}
+
+/** La cámara se recorta para llenar la ventana: sus bordes no son los de la imagen. */
+export function zonaVisible(imagen: Medidas, ventana: Medidas): Zona {
+  // La imagen se ve en espejo: su izquierda es la derecha de la ventana.
+  const a = aImagen({ x: ventana.ancho, y: 0 }, imagen, ventana);
+  const b = aImagen({ x: 0, y: ventana.alto }, imagen, ventana);
+  return { izquierda: a.x, derecha: b.x, arriba: a.y, abajo: b.y };
+}
+
 export interface Medidas {
   ancho: number;
   alto: number;

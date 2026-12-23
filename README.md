@@ -99,7 +99,9 @@ flowchart LR
 1. Crea `src/modos/tu-modo/index.ts` y exporta `crear()`, que devuelve un `Modo` (`iniciar`, `actualizar`, `dibujar` y `destruir`).
 2. Añádelo a `src/modos/catalogo.ts`. El menú lo mostrará solo.
 
-Ideas para próximos modos: malabares con una pelota y una mascota virtual.
+Mientras está a medias va en el bloque de desarrollo del catálogo: aparece con `npm run dev`, pero no en la web publicada. Ahora mismo ahí está Malabares.
+
+Idea para más adelante: una mascota virtual.
 
 ## Privacidad
 
