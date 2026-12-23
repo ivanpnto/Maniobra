@@ -3,7 +3,7 @@
 [![Pruebas](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Hechizos, malabares, marionetas y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
+Hechizos, malabares, marionetas, pintura y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
 
 **[Pruébalo en tu navegador](https://ivanpnto.github.io/Maniobra/)**: necesitas un ordenador con cámara, y la primera visita descarga unos 22 MB.
 
@@ -50,6 +50,21 @@ Cada dedo toca una nota de xilófono y los huesos suenan al chocar contra las ta
 | Función a dos manos | Choque de manos | Al cerrar el puño |
 | --- | --- | --- |
 | ![Dos esqueletos cuelgan de dos manos en un escenario con telón rojo](docs/marioneta.webp) | ![Los dos esqueletos se chocan las manos](docs/marioneta-choque.webp) | ![Un esqueleto caído sobre las tablas](docs/marioneta-caida.webp) |
+
+### Pintura
+
+Cada dedo suelta un color de pintura espesa que se empuja, se mezcla y hace remolinos. Al parar, el dibujo se queda quieto.
+
+| Gesto | Qué hace |
+| --- | --- |
+| **Mover los dedos estirados** | Pintan. Con solo el índice, se dibuja una línea. |
+| **Mover un puño** | Remueve la pintura sin añadir más. |
+| **Cerrar los dos puños un segundo** | Borra: la pintura se escurre hacia abajo. |
+| **Mantener el puño un segundo sobre Guardar** | Descarga el dibujo a 1920×1080, sin la imagen de la cámara. |
+
+| Pintando | Al borrar | Dibujo guardado |
+| --- | --- | --- |
+| ![Dos manos dejan remolinos de pintura de colores](docs/pintura.webp) | ![La pintura se escurre bajo dos puños](docs/pintura-borrar.webp) | ![Remolinos de pintura sobre un fondo claro](docs/pintura-guardada.webp) |
 
 ### Imagen
 
@@ -121,6 +136,7 @@ flowchart LR
 - **El sonido se crea por código.** No hay archivos que descargar ni licencias que revisar, y puede seguir al gesto: el rayo sube de tono al separar las manos.
 - **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
 - **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. El detector pierde las manos a ratos, así que cada muñeco espera a la suya antes de caerse.
+- **La pintura es un fluido simulado en la gráfica.** En cada paso arrastra la velocidad y el color, refuerza los remolinos y resta la presión para que nada se comprima. La velocidad se calcula en una malla cuatro veces menor que la del color, porque el ojo sigue el color. Por debajo de cierta velocidad se detiene del todo: si no, el dibujo seguiría moviéndose y los colores acabarían sucios.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 ### Añadir un modo
