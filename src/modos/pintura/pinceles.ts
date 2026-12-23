@@ -39,8 +39,9 @@ const QUIETO = 0.0004;
 /** Entre estos dos valores el dedo sigue como estaba: a medio doblar, el trazo no parpadea. */
 const ESTIRADO = 0.97;
 const DOBLADO = 0.88;
-const PULGAR_FUERA = 0.5;
-const PULGAR_DENTRO = 0.4;
+/** Del pulgar al nudillo del corazón, en palmas. Al señalar se apoya cerca, sin llegar a tocarlo. */
+const PULGAR_FUERA = 0.68;
+const PULGAR_DENTRO = 0.58;
 
 /** Punta y articulación con la que se compara. El pulgar va aparte. */
 const DEDOS = [
@@ -114,19 +115,28 @@ function nuevo(mano: Mano, lectura: Lectura[]): Pincel {
   // Cada mano empieza la paleta en otro sitio: así dos dedos iguales no llevan el mismo color.
   // Se decide al aparecer: aunque luego se corrija el lado, el trazo no cambia de color.
   const giro = mano.lado === 'derecha' ? 0 : 2;
-  return {
-    yemas: lectura.map(({ x, y, estirado, si }, i) => ({
-      x, y, color: (i + giro) % COLORES, pinta: estirado > si,
-    })),
-  };
+  const yemas = lectura.map(({ x, y }, i) => ({ x, y, color: (i + giro) % COLORES, pinta: false }));
+  decidir(yemas, lectura);
+  return { yemas };
+}
+
+/** Qué dedos sueltan pintura. */
+function decidir(yemas: Yema[], lectura: Lectura[]): void {
+  yemas.forEach((yema, i) => {
+    const { estirado, si, no } = lectura[i]!;
+    yema.pinta = estirado > (yema.pinta ? no : si);
+  });
+  // En un puño el pulgar queda por fuera y parece estirado: solo pinta si acompaña a otro dedo.
+  const [pulgar, ...resto] = yemas;
+  if (!resto.some((yema) => yema.pinta)) pulgar!.pinta = false;
 }
 
 function mover({ yemas }: Pincel, lectura: Lectura[]): Trazo[] {
   const trazos: Trazo[] = [];
   const avance = 1 - Math.exp(-PASO / RETRASO);
+  decidir(yemas, lectura);
   yemas.forEach((yema, i) => {
-    const { x, y, estirado, si, no } = lectura[i]!;
-    yema.pinta = estirado > (yema.pinta ? no : si);
+    const { x, y } = lectura[i]!;
     const { x: x0, y: y0 } = yema;
     if (Math.hypot(x - x0, y - y0) > SALTO) {
       yema.x = x;

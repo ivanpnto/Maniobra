@@ -41,6 +41,28 @@ test('un dedo doblado empuja, pero no pinta', () => {
   expect(new Set(trazos.filter((t) => t.pinta).map((t) => t.color))).toEqual(new Set([1]));
 });
 
+test('con el puño cerrado el pulgar no pinta, aunque quede por fuera', () => {
+  const puno = (x: number) => mano(x, 0.5, [1, 2, 3, 4]);
+  const trazos = recorrer(16, 500, (t) => [puno(0.3 + t / 4000)]);
+  expect(trazos.length).toBeGreaterThan(100);
+  expect(trazos.some((t) => t.pinta)).toBe(false);
+  // Al cerrar una mano que estaba pintando, también deja de hacerlo.
+  const p = new Pinceles();
+  p.actualizar([mano(0.5, 0.5)], 1, 17);
+  expect(p.yemas.every((y) => y.pinta)).toBe(true);
+  p.actualizar([puno(0.5)], 1, 17);
+  expect(p.yemas.some((y) => y.pinta)).toBe(false);
+});
+
+test('al señalar con el pulgar apoyado en la mano solo pinta el índice', () => {
+  const p = new Pinceles();
+  const m = mano(0.5, 0.5, [2, 3, 4]);
+  // A media palma del nudillo del corazón.
+  m.puntos[4] = { ...m.puntos[9]!, x: m.puntos[9]!.x + 0.085 };
+  p.actualizar([m], 1, 17);
+  expect(p.yemas.map((y) => y.pinta)).toEqual([false, true, false, false, false]);
+});
+
 test('el temblor de un dedo a medio doblar no corta el trazo', () => {
   const p = new Pinceles();
   let cambios = 0;
