@@ -44,8 +44,12 @@ const PESO: Record<Parte, number> = {
 
 /** Altos de imagen por segundo al cuadrado. */
 const GRAVEDAD = 2.6;
-/** Freno del aire, por segundo. Sin él, el muñeco no dejaría de balancearse. */
+/**
+ * Freno del aire, por segundo. Sin él, el muñeco no dejaría de balancearse; suelto apenas lo hay,
+ * para que caiga a plomo.
+ */
 const AIRE = 3.5;
+const AIRE_SUELTO = 0.8;
 /** Pasos cortos y siempre iguales, en segundos: se mueve igual a cualquier velocidad de pantalla. */
 const PASO = 1 / 480;
 const REPASOS = 6;
@@ -79,6 +83,8 @@ export class Cuerpo {
   readonly puntos = {} as Record<Parte, Nodo>;
   /** Los de la última actualización. */
   golpes: Golpe[] = [];
+  /** Nadie sujeta los hilos. */
+  suelto = false;
   private sobra = 0;
 
   /** `lado` pone la parte A a la derecha, con 1, o a la izquierda, con -1. */
@@ -127,7 +133,7 @@ export class Cuerpo {
   }
 
   private mover(): void {
-    const freno = Math.exp(-AIRE * PASO);
+    const freno = Math.exp(-(this.suelto ? AIRE_SUELTO : AIRE) * PASO);
     for (const parte of PARTES) {
       const n = this.puntos[parte];
       let vx = (n.x - n.antesX) * freno;

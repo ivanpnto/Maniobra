@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Mano } from '../src/base/manos';
 import { medirTirones, senala, type Dedo } from '../src/modos/marioneta/hilos';
 import { Marionetas, type MarionetaVisible } from '../src/modos/marioneta/marionetas';
+import { Palmadas } from '../src/modos/marioneta/palmada';
 
 const ORDEN = ['indice', 'corazon', 'anular', 'menique'] as const;
 
@@ -167,4 +168,29 @@ test('señalar no es lo mismo que mover un dedo', () => {
   const lee = (...dedos: Dedo[]) => senala(medirTirones(mano(0.5, 0.3, dedos), 1));
   expect(lee('corazon', 'anular', 'menique')).toBe(true);
   expect([lee(), lee('menique'), lee('anular', 'menique'), lee(...ORDEN)]).not.toContain(true);
+});
+
+test('dos marionetas chocan las manos una vez por acercamiento', () => {
+  const m = mundo();
+  const palmadas = new Palmadas();
+  let total = 0;
+  // La izquierda es la misma mano en espejo: así los dos índices quedan por dentro.
+  const izquierda = (x: number, ...dedos: Dedo[]) => {
+    const { puntos } = mano(0, 0.3, dedos, 2);
+    return { id: 2, puntos: puntos.map((p) => ({ ...p, x: x - p.x })) } as unknown as Mano;
+  };
+  const pasar = (ms: number, separacion: number) => {
+    for (let t = 0; t < ms; t += 16) {
+      const a = mano(0.5 - separacion / 2, 0.3, ['indice']);
+      palmadas.actualizar(m.pasar(16, a, izquierda(0.5 + separacion / 2, 'indice')), 16);
+      total += palmadas.nuevas.length;
+    }
+  };
+  pasar(1500, 0.6);
+  expect(total).toBe(0);
+  pasar(1500, 0.24);
+  expect(total).toBe(1);
+  pasar(1500, 0.6);
+  pasar(1500, 0.24);
+  expect(total).toBe(2);
 });

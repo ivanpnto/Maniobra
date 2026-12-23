@@ -38,6 +38,14 @@ export class Sonido {
     }
   }
 
+  /** Todas las notas a la vez, y más largas: se oye que es otra cosa. */
+  palmada(lado: number): void {
+    for (const nota of [523, 659, 784, 1047]) this.madera(nota, 0.55, 0.8, lado);
+    this.altavoz.soplo({
+      filtro: 'highpass', desde: 1500, hasta: 1500, glisa: 0.01, dura: 0.06, volumen: 0.8, lado,
+    });
+  }
+
   /** La nota y un armónico agudo que se apaga enseguida: es lo que hace que suene a lámina. */
   private madera(nota: number, volumen: number, dura: number, lado: number, espera = 0): void {
     const comun = { glisa: 0.01, forma: 'sine', lado, espera } as const;

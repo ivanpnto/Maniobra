@@ -3,9 +3,11 @@ import { BotonSonido } from '../../base/boton-sonido';
 import type { Modo } from '../../base/modo';
 import { aVentana, zonaVisible } from '../../base/puntero';
 import { dibujarMarioneta } from './dibujo';
+import { dibujarSombra, Escenario, FONDO_SUELO, type Luz, type Vista } from './escenario';
 import './estilos.css';
 import { medirTirones, senala } from './hilos';
 import { Marionetas, type MarionetaVisible } from './marionetas';
+import { dibujarPalmada, Palmadas, type Palmada } from './palmada';
 import { Sonido } from './sonido';
 
 export function crear(): Modo {
@@ -17,7 +19,12 @@ export function crear(): Modo {
   ayuda.setAttribute('role', 'status');
 
   const marionetas = new Marionetas();
+  const palmadas = new Palmadas();
+  const escenario = new Escenario(matchMedia('(prefers-reduced-motion: reduce)').matches);
   let visibles: readonly MarionetaVisible[] = [];
+  let destellos: readonly Palmada[] = [];
+  let luces: Luz[] = [];
+  let suelo = 1;
   /** Al dejarla caer una vez ya se sabe todo, y la ayuda taparía el suelo. */
   let aprendido = false;
   let altavoz: Altavoz | undefined;
@@ -43,14 +50,19 @@ export function crear(): Modo {
       const ventana = { ancho: innerWidth, alto: innerHeight };
       const zona = zonaVisible(imagen, ventana);
       const aspecto = imagen.ancho / imagen.alto;
-      visibles = marionetas.actualizar(manos, zona.abajo - 0.02, aspecto, dt);
-      for (const m of visibles) {
-        const x = aVentana({ x: m.puntos.cabeza.x / aspecto, y: 0 }, imagen, ventana).x;
-        sonido?.tocar(m, (x / innerWidth) * 2 - 1, dt);
-      }
+      suelo = zona.abajo - FONDO_SUELO;
+      const lecturas = manos.map((mano) => medirTirones(mano, aspecto));
+      luces = lecturas.map(({ x, y, tamano }) => ({ x, y, radio: tamano * 2.1 }));
+      visibles = marionetas.actualizar(manos, suelo, aspecto, dt);
+      destellos = palmadas.actualizar(visibles, dt);
+      escenario.actualizar(visibles, dt);
+      const lado = (x: number) =>
+        (aVentana({ x: x / aspecto, y: 0 }, imagen, ventana).x / innerWidth) * 2 - 1;
+      for (const m of visibles) sonido?.tocar(m, lado(m.puntos.cabeza.x), dt);
+      for (const p of palmadas.nuevas) sonido?.palmada(lado(p.x));
       // Se juega con las manos en alto, justo donde está el botón: solo obedece si se señala.
       volumen?.conManos(
-        manos.length === 0 || manos.some((mano) => senala(medirTirones(mano, aspecto))),
+        manos.length === 0 || lecturas.some(senala),
       );
       aprendido ||= manos.length > 0 && visibles.some((m) => m.suelta);
       ayuda.hidden = aprendido && visibles.length > 0;
@@ -71,11 +83,21 @@ export function crear(): Modo {
       // La unidad pasa a ser el alto de la imagen, en espejo y recortada para llenar la ventana.
       const aspecto = video.videoWidth / video.videoHeight;
       const escala = Math.max(ancho / aspecto, alto);
-      ctx.setTransform(
-        -escala, 0, 0, escala, (ancho + aspecto * escala) / 2, (alto - escala) / 2,
-      );
+      const vista: Vista = {
+        ancho, alto, escala, x: (ancho + aspecto * escala) / 2, y: (alto - escala) / 2,
+      };
+      const enImagen = () => ctx.setTransform(-escala, 0, 0, escala, vista.x, vista.y);
+      const enVentana = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
+      enImagen();
       ctx.drawImage(video, 0, 0, aspecto, 1);
+      enVentana();
+      escenario.fondo(ctx, vista, suelo, luces);
+      enImagen();
+      for (const m of visibles) dibujarSombra(ctx, m, suelo);
       for (const m of visibles) dibujarMarioneta(ctx, m);
+      for (const p of destellos) dibujarPalmada(ctx, p);
+      enVentana();
+      escenario.marco(ctx, vista);
     },
     destruir() {
       altavoz?.destruir();

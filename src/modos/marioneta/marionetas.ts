@@ -117,6 +117,7 @@ export class Marionetas {
     for (const [id, m] of this.porMano) {
       if (!manos.some((mano) => mano.id === id)) m.perdida += dt;
       m.suelta = m.perdida > GRACIA || cerrada(m.mano, m.suelta ? RECOGER : SOLTAR);
+      m.cuerpo.suelto = m.suelta;
       if (m.suelta) {
         m.recogido = 0;
         m.recogida = false;
