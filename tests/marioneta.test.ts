@@ -49,14 +49,17 @@ test('cuelga derecha y quieta debajo de la mano', () => {
 test.each([
   ['indice', 'manoA', 'hombroA'],
   ['menique', 'manoB', 'hombroB'],
-] as const)('doblar el %s levanta su brazo y solo ese', (dedo, parte, hombro) => {
+] as const)('levantar el %s levanta su brazo y solo ese, y bajarlo lo baja', (dedo, parte, hombro) => {
   const m = mundo();
-  m.pasar(1500, mano(0.5, 0.3));
-  m.pasar(1200, mano(0.5, 0.3, [dedo]));
-  const p = m.puntos();
+  const otro = dedo === 'indice' ? 'menique' : 'indice';
+  m.pasar(1500, mano(0.5, 0.3, ['indice', 'menique']));
+  m.pasar(1200, mano(0.5, 0.3, [otro]));
+  const p = structuredClone(m.puntos());
   expect(p[parte].y).toBeLessThan(p[hombro].y);
   const otra = parte === 'manoA' ? p.manoB : p.manoA;
   expect(otra.y).toBeGreaterThan(p[hombro].y + 0.07);
+  m.pasar(1200, mano(0.5, 0.3, ['indice', 'menique']));
+  expect(m.puntos()[parte].y).toBeGreaterThan(p[hombro].y + 0.07);
 });
 
 test('doblar el pulgar levanta la rodilla', () => {
@@ -92,7 +95,7 @@ test('aguanta un fallo breve; si la mano se va, cae y desaparece', () => {
   const m = mundo();
   m.pasar(1500, mano(0.5, 0.3));
   const cabeza = m.puntos().cabeza.y;
-  m.pasar(200);
+  m.pasar(600);
   expect(m.puntos().cabeza.y).toBeCloseTo(cabeza, 2);
   m.pasar(1200);
   expect(m.puntos().cabeza.y).toBeGreaterThan(cabeza + 0.1);
@@ -153,10 +156,10 @@ test('cada dedo toca una vez al doblarse, y la caída suena sin repiquetear en e
     return { notas, golpes, recogidas };
   };
   expect(oir(1000)).toEqual({ notas: [], golpes: 0, recogidas: 0 });
-  expect(oir(1000, 'indice').notas).toEqual(['indice']);
-  oir(500);
-  expect(oir(1000, 'indice').notas).toEqual(['indice']);
-  oir(500);
+  expect(oir(500, 'indice').notas).toEqual([]);
+  expect(oir(1000).notas).toEqual(['indice']);
+  oir(500, 'indice');
+  expect(oir(1000).notas).toEqual(['indice']);
   expect(oir(1500, ...ORDEN).golpes).toBeGreaterThan(5);
   // Una pierna puede tardar en vencerse; después, silencio.
   oir(1500, ...ORDEN);
@@ -179,13 +182,15 @@ test('dos marionetas chocan las manos una vez por acercamiento', () => {
     const { puntos } = mano(0, 0.3, dedos, 2);
     return { id: 2, puntos: puntos.map((p) => ({ ...p, x: x - p.x })) } as unknown as Mano;
   };
-  const pasar = (ms: number, separacion: number) => {
+  const pasar = (ms: number, separacion: number, ...dedos: Dedo[]) => {
     for (let t = 0; t < ms; t += 16) {
-      const a = mano(0.5 - separacion / 2, 0.3, ['indice']);
-      palmadas.actualizar(m.pasar(16, a, izquierda(0.5 + separacion / 2, 'indice')), 16);
+      const a = mano(0.5 - separacion / 2, 0.3, dedos);
+      palmadas.actualizar(m.pasar(16, a, izquierda(0.5 + separacion / 2, ...dedos)), 16);
       total += palmadas.nuevas.length;
     }
   };
+  pasar(1500, 0.6);
+  pasar(500, 0.6, 'indice');
   pasar(1500, 0.6);
   expect(total).toBe(0);
   pasar(1500, 0.24);
@@ -193,4 +198,38 @@ test('dos marionetas chocan las manos una vez por acercamiento', () => {
   pasar(1500, 0.6);
   pasar(1500, 0.24);
   expect(total).toBe(2);
+});
+
+test('con una sola mano nunca hay dos marionetas, por mal que se detecte', () => {
+  const m = mundo();
+  let azar = 7;
+  const dado = () => (azar = (azar * 16807) % 2147483647) / 2147483647;
+  let id = 1;
+  let caidas = 0;
+  m.pasar(1000, mano(0.5, 0.3));
+  for (let i = 0; i < 60; i++) {
+    const x = 0.5 + 0.2 * Math.sin(i / 5);
+    // Se pierde hasta medio segundo y vuelve con otro número; a veces sale repetida un rato.
+    const perdida = m.pasar(dado() * 500);
+    if (dado() < 0.6) id++;
+    const buena = m.pasar(300, mano(x, 0.3, [], id));
+    const doble = dado() < 0.4 ? m.pasar(800, mano(x, 0.3, [], id), mano(x + 0.03, 0.32, [], 900 + i)) : buena;
+    for (const v of [perdida, buena, doble]) {
+      expect(v).toHaveLength(1);
+      caidas += Number(v[0]!.suelta);
+    }
+  }
+  expect(caidas).toBe(0);
+});
+
+test('una mano nueva recoge la que se quedó en el suelo, aunque sea la otra', () => {
+  const m = mundo();
+  m.pasar(1500, mano(0.5, 0.3));
+  m.pasar(1500);
+  const { puntos } = mano(0, 0.3, [], 5);
+  const otra = { id: 5, puntos: puntos.map((p) => ({ ...p, x: 0.6 - p.x })) } as unknown as Mano;
+  const v = m.pasar(3000, otra);
+  expect(v).toHaveLength(1);
+  expect(v[0]!.suelta).toBe(false);
+  expect(v[0]!.puntos.cabeza.x).toBeCloseTo(0.6, 1);
 });

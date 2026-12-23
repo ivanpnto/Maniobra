@@ -67,7 +67,7 @@ export function crear(): Modo {
       aprendido ||= manos.length > 0 && visibles.some((m) => m.suelta);
       ayuda.hidden = aprendido && visibles.length > 0;
       const texto = visibles.length
-        ? 'Dobla un dedo para tirar de su hilo. Cierra el puño para dejarla caer'
+        ? 'Baja y sube el índice o el meñique para mover los brazos. Cierra el puño para dejarla caer'
         : 'Levanta una mano abierta';
       // Solo si cambia: el lector de pantalla repetiría el aviso en cada imagen.
       if (ayuda.textContent !== texto) ayuda.textContent = texto;

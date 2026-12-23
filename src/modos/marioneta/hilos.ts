@@ -12,6 +12,8 @@ export interface Tirones {
   tamano: number;
   /** De 0, estirado, a 1, doblado. */
   dedos: Record<Dedo, number>;
+  /** Lo que sube la punta del índice y del meñique sobre su base, en palmas. */
+  alturas: { indice: number; menique: number };
   puntas: Record<Dedo, { x: number; y: number }>;
   /** Hacia dónde cae el índice: 1 si está a la derecha de la imagen, -1 si a la izquierda. */
   lado: 1 | -1;
@@ -47,6 +49,10 @@ export function medirTirones({ puntos }: Mano, aspecto: number): Tirones {
       corazon: doblez(LARGOS.corazon),
       anular: doblez(LARGOS.anular),
       menique: doblez(LARGOS.menique),
+    },
+    alturas: {
+      indice: (p[5]!.y - p[8]!.y) / tamano,
+      menique: (p[17]!.y - p[20]!.y) / tamano,
     },
     puntas: { pulgar: p[4]!, indice: p[8]!, corazon: p[12]!, anular: p[16]!, menique: p[20]! },
     lado: p[5]!.x >= p[17]!.x ? 1 : -1,

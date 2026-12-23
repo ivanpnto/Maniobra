@@ -40,10 +40,10 @@ Levanta una mano abierta y un esqueleto colgará de tus dedos. Con las dos manos
 
 | Gesto | Qué hace |
 | --- | --- |
-| **Doblar el índice o el meñique** | Levanta un brazo. |
+| **Levantar o bajar el índice o el meñique** | Levanta o baja un brazo. |
 | **Doblar el pulgar o el anular** | Levanta una rodilla. |
 | **Cerrar el puño** | La deja caer; al abrir la mano se vuelve a levantar. |
-| **Acercar las dos marionetas con los índices doblados** | Se chocan las manos. |
+| **Acercar las dos marionetas con los índices levantados** | Se chocan las manos. |
 
 Cada dedo toca una nota de xilófono y los huesos suenan al chocar contra las tablas.
 
@@ -120,7 +120,7 @@ flowchart LR
 - **La luz se calcula en la gráfica.** Cada hechizo es un *shader* que solo pinta su zona y se suma a la cámara oscurecida, sin librerías de gráficos.
 - **El sonido se crea por código.** No hay archivos que descargar ni licencias que revisar, y puede seguir al gesto: el rayo sube de tono al separar las manos.
 - **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
-- **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. Con hilos reales, doblar un dedo bajaría el brazo; aquí tira de él, que es lo que uno espera.
+- **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. El detector pierde las manos a ratos, así que cada muñeco espera a la suya antes de caerse.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 ### Añadir un modo

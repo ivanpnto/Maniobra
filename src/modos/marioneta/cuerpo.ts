@@ -48,11 +48,16 @@ const GRAVEDAD = 2.6;
  * Freno del aire, por segundo. Sin él, el muñeco no dejaría de balancearse; suelto apenas lo hay,
  * para que caiga a plomo.
  */
-const AIRE = 3.5;
+const AIRE = 7;
 const AIRE_SUELTO = 0.8;
 /** Pasos cortos y siempre iguales, en segundos: se mueve igual a cualquier velocidad de pantalla. */
 const PASO = 1 / 480;
 const REPASOS = 6;
+/**
+ * Parte del error que corrige en cada repaso el hilo de una mano o una rodilla. Es más blando que
+ * los huesos: en una sacudida cede el hilo, y no se estira el brazo.
+ */
+const CEDE = 0.15;
 /** Nada va más deprisa: un salto del detector no lo hace estallar. */
 const TOPE = 6;
 
@@ -102,8 +107,12 @@ export class Cuerpo {
     this.sobra += dt / 1000;
     const pasos = Math.floor(this.sobra / PASO);
     this.sobra -= pasos * PASO;
+    // El aire se mueve con la mano: así frena el balanceo, pero no deja al muñeco atrás.
+    const [desde, hasta] = this.suelto ? [] : [antes[0], hilos[0]];
+    const vientoX = desde && hasta ? (hasta.x - desde.x) / pasos : 0;
+    const vientoY = desde && hasta ? (hasta.y - desde.y) / pasos : 0;
     for (let i = 1; i <= pasos; i++) {
-      this.mover();
+      this.mover(vientoX, vientoY);
       // Unir una pieza descoloca un poco a sus vecinas: repasarlas reparte el error.
       for (let r = 0; r < REPASOS; r++) {
         hilos.forEach((hilo, n) => this.tirar(antes[n] ?? hilo, hilo, i / pasos));
@@ -132,12 +141,12 @@ export class Cuerpo {
     return Math.max(0, Math.min(1, (media - 0.35) / 1.2));
   }
 
-  private mover(): void {
+  private mover(vientoX: number, vientoY: number): void {
     const freno = Math.exp(-(this.suelto ? AIRE_SUELTO : AIRE) * PASO);
     for (const parte of PARTES) {
       const n = this.puntos[parte];
-      let vx = (n.x - n.antesX) * freno;
-      let vy = (n.y - n.antesY) * freno + GRAVEDAD * PASO * PASO;
+      let vx = vientoX + (n.x - n.antesX - vientoX) * freno;
+      let vy = vientoY + (n.y - n.antesY - vientoY) * freno + GRAVEDAD * PASO * PASO;
       const exceso = Math.hypot(vx, vy) / (TOPE * PASO);
       if (exceso > 1) {
         vx /= exceso;
@@ -157,8 +166,9 @@ export class Cuerpo {
     const largo = antes.largo + (hilo.largo - antes.largo) * k;
     const d = Math.hypot(n.x - x, n.y - y);
     if (d <= largo) return;
-    n.x = x + ((n.x - x) * largo) / d;
-    n.y = y + ((n.y - y) * largo) / d;
+    const parteDelError = ((d - largo) / d) * (PESO[hilo.parte] < 3 ? CEDE : 1);
+    n.x -= (n.x - x) * parteDelError;
+    n.y -= (n.y - y) * parteDelError;
   }
 
   private unir(a: Parte, b: Parte, largo: number): void {
