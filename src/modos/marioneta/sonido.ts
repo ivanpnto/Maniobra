@@ -1,0 +1,49 @@
+import type { Altavoz } from '../../base/altavoz';
+import type { Parte } from './cuerpo';
+import type { Dedo } from './hilos';
+import type { MarionetaVisible } from './marionetas';
+
+/** Notas de una misma escala de cinco: suenan bien juntas, se muevan los dedos que se muevan. */
+const NOTAS: Record<Dedo, number> = {
+  pulgar: 523, anular: 659, indice: 784, menique: 880, corazon: 1047,
+};
+/** Cuanto más grande el hueso, más grave. */
+const HUESOS: Record<Parte, number> = {
+  cabeza: 196, hombroA: 262, hombroB: 262, caderaA: 220, caderaB: 220,
+  codoA: 523, codoB: 587, manoA: 880, manoB: 784,
+  rodillaA: 392, rodillaB: 440, pieA: 659, pieB: 587,
+};
+/** Chasquidos por segundo al agitarla con todas las ganas. */
+const TRAQUETEO = 16;
+
+/** El esqueleto es un xilófono: cada dedo toca una nota y cada hueso suena al chocar. */
+export class Sonido {
+  constructor(private readonly altavoz: Altavoz) {}
+
+  /** `lado`, de -1 a 1: suena por donde está el muñeco. `dt`, en milisegundos. */
+  tocar(m: MarionetaVisible, lado: number, dt: number): void {
+    // La segunda marioneta va una octava por debajo: a dos manos se distinguen.
+    const octava = m.traje === 0 ? 1 : 0.5;
+    for (const dedo of m.notas) this.madera(NOTAS[dedo] * octava, 0.9, 0.34, lado);
+    for (const { parte, fuerza } of m.golpes) {
+      this.madera(HUESOS[parte], 0.25 + fuerza * 0.75, 0.16, lado);
+    }
+    if (m.recogida) {
+      [392, 523, 659, 784].forEach((nota, i) => {
+        this.madera(nota * octava, 0.5, 0.22, lado, i * 0.09);
+      });
+    }
+    if (Math.random() < (m.agitacion * TRAQUETEO * dt) / 1000) {
+      this.madera(1100 + Math.random() * 900, 0.12 + m.agitacion * 0.2, 0.05, lado);
+    }
+  }
+
+  /** La nota y un armónico agudo que se apaga enseguida: es lo que hace que suene a lámina. */
+  private madera(nota: number, volumen: number, dura: number, lado: number, espera = 0): void {
+    const comun = { glisa: 0.01, forma: 'sine', lado, espera } as const;
+    this.altavoz.tono({ ...comun, desde: nota, hasta: nota, dura, volumen });
+    this.altavoz.tono({
+      ...comun, desde: nota * 3, hasta: nota * 3, dura: dura * 0.3, volumen: volumen * 0.4,
+    });
+  }
+}

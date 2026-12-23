@@ -1,5 +1,5 @@
 import type { Mano } from '../../base/manos';
-import { Cuerpo, REPOSO, type Hilo, type Parte, type Punto } from './cuerpo';
+import { Cuerpo, REPOSO, type Golpe, type Hilo, type Parte, type Punto } from './cuerpo';
 import { medirTirones, type Dedo, type Tirones } from './hilos';
 
 /** Milisegundos de mano visible antes de sacar un muñeco: pasar por delante no saca ninguno. */
@@ -57,6 +57,12 @@ export interface MarionetaVisible {
   boca: number;
   /** La mano la ha dejado caer. */
   suelta: boolean;
+  /** Lo que acaba de pasar, para el sonido: dedos doblados, choques y si empieza a levantarse. */
+  notas: Dedo[];
+  golpes: readonly Golpe[];
+  recogida: boolean;
+  /** De 0 a 1: lo deprisa que se mueven manos y pies respecto al tronco. */
+  agitacion: number;
 }
 
 interface Marioneta {
@@ -73,6 +79,9 @@ interface Marioneta {
   opacidad: number;
   traje: number;
   boca: number;
+  doblados: Set<Dedo>;
+  notas: Dedo[];
+  recogida: boolean;
 }
 
 /** Una marioneta por mano. Mide en altos de imagen, sin espejo. */
@@ -110,15 +119,18 @@ export class Marionetas {
       m.suelta = m.perdida > GRACIA || cerrada(m.mano, m.suelta ? RECOGER : SOLTAR);
       if (m.suelta) {
         m.recogido = 0;
+        m.recogida = false;
         m.flojos.fill(SUELTO);
       } else {
         // Recoge desde lo que cuelga de verdad: si no, no pasaría nada y luego daría un tirón.
-        if (m.recogido === 0) {
+        m.recogida = m.recogido === 0;
+        if (m.recogida) {
           m.flojos = colgar(m).map((h, i) => sobra(m, h, i));
           m.hilos = colgar(m);
         }
         m.recogido = Math.min(1, m.recogido + dt / RECOGIDA);
       }
+      m.notas = pulsar(m);
       const hilos = colgar(m);
       m.cuerpo.actualizar(m.hilos, hilos, suelo, dt);
       m.hilos = hilos;
@@ -149,7 +161,23 @@ function nueva(mano: Tirones, traje: number): Marioneta {
     opacidad: 0,
     traje,
     boca: 0,
+    doblados: new Set(),
+    notas: [],
+    recogida: false,
   };
+}
+
+/** Dedos que se acaban de doblar. Para repetir la nota hay que estirarlos. */
+function pulsar({ mano, doblados, suelta }: Marioneta): Dedo[] {
+  const notas: Dedo[] = [];
+  for (const { dedo, alza } of HILOS) {
+    if (alza === 0) continue;
+    if (mano.dedos[dedo] < 0.3) doblados.delete(dedo);
+    if (mano.dedos[dedo] < 0.55 || doblados.has(dedo)) continue;
+    doblados.add(dedo);
+    if (!suelta) notas.push(dedo);
+  }
+  return notas;
 }
 
 /** Del centro de la mano a la cabeza: por debajo de la muñeca, a cualquier distancia. */
@@ -216,6 +244,10 @@ function visible(id: number, m: Marioneta): MarionetaVisible {
     traje: m.traje,
     boca: m.boca,
     suelta: m.suelta,
+    notas: m.notas,
+    golpes: m.cuerpo.golpes,
+    recogida: m.recogida,
+    agitacion: m.cuerpo.agitacion(),
     hilos: m.hilos.map((hilo, i) => {
       const hasta = m.cuerpo.puntos[hilo.parte];
       const holgura = hilo.largo - Math.hypot(hasta.x - hilo.x, hasta.y - hilo.y);

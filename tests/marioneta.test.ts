@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Mano } from '../src/base/manos';
-import type { Dedo } from '../src/modos/marioneta/hilos';
+import { medirTirones, senala, type Dedo } from '../src/modos/marioneta/hilos';
 import { Marionetas, type MarionetaVisible } from '../src/modos/marioneta/marionetas';
 
 const ORDEN = ['indice', 'corazon', 'anular', 'menique'] as const;
@@ -134,4 +134,37 @@ test('cada mano lleva la suya', () => {
   const v = mundo().pasar(1000, mano(0.25, 0.3), mano(0.75, 0.3, [], 2));
   expect(v.map((m) => m.id)).toEqual([1, 2]);
   expect(new Set(v.map((m) => m.traje)).size).toBe(2);
+});
+
+test('cada dedo toca una vez al doblarse, y la caída suena sin repiquetear en el suelo', () => {
+  const m = mundo();
+  m.pasar(3000, mano(0.5, 0.3));
+  const oir = (ms: number, ...dedos: Dedo[]) => {
+    const notas: Dedo[] = [];
+    let golpes = 0;
+    let recogidas = 0;
+    for (let t = 0; t < ms; t += 16) {
+      const [v] = m.pasar(16, mano(0.5, 0.3, dedos));
+      notas.push(...v!.notas);
+      golpes += v!.golpes.length;
+      recogidas += Number(v!.recogida);
+    }
+    return { notas, golpes, recogidas };
+  };
+  expect(oir(1000)).toEqual({ notas: [], golpes: 0, recogidas: 0 });
+  expect(oir(1000, 'indice').notas).toEqual(['indice']);
+  oir(500);
+  expect(oir(1000, 'indice').notas).toEqual(['indice']);
+  oir(500);
+  expect(oir(1500, ...ORDEN).golpes).toBeGreaterThan(5);
+  // Una pierna puede tardar en vencerse; después, silencio.
+  oir(1500, ...ORDEN);
+  expect(oir(1500, ...ORDEN).golpes).toBe(0);
+  expect(oir(1500).recogidas).toBe(1);
+});
+
+test('señalar no es lo mismo que mover un dedo', () => {
+  const lee = (...dedos: Dedo[]) => senala(medirTirones(mano(0.5, 0.3, dedos), 1));
+  expect(lee('corazon', 'anular', 'menique')).toBe(true);
+  expect([lee(), lee('menique'), lee('anular', 'menique'), lee(...ORDEN)]).not.toContain(true);
 });

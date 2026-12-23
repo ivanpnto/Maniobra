@@ -53,6 +53,11 @@ export function medirTirones({ puntos }: Mano, aspecto: number): Tirones {
   };
 }
 
+/** Solo el índice estirado: así se señala un botón, y apenas ocurre moviendo la marioneta. */
+export function senala({ dedos }: Tirones): boolean {
+  return dedos.indice < 0.3 && Math.min(dedos.corazon, dedos.anular, dedos.menique) > 0.7;
+}
+
 function entre01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
