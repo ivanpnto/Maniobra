@@ -3,7 +3,7 @@
 [![Pruebas](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ivanpnto/Maniobra/actions/workflows/pruebas.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Hechizos y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
+Hechizos, malabares y filtros de cámara que se manejan con las manos, en el navegador y sin mandos. Tras el primer clic, el ratón ya no hace falta.
 
 **[Pruébalo en tu navegador](https://ivanpnto.github.io/Maniobra/)**: necesitas un ordenador con cámara, y la primera visita descarga unos 22 MB.
 
@@ -26,6 +26,14 @@ Hechizos y filtros de cámara que se manejan con las manos, en el navegador y si
 | --- | --- | --- |
 | ![Escudo azul en una mano y llama en la otra](docs/escudo-y-fuego.webp) | ![Un disparo verde rebota en el escudo](docs/disparo.webp) | ![Un rayo violeta une las dos manos](docs/rayo.webp) |
 
+### Malabares
+
+Pellizca la pelota para cogerla, lánzala hacia arriba abriendo los dedos y vuelve a cogerla. Cada 10 capturas seguidas entra otra pelota, hasta tres. Si cae una, acaba la ronda. El récord se guarda en el navegador.
+
+| Tres pelotas | Pelota nueva | Récord |
+| --- | --- | --- |
+| ![Tres pelotas de dibujo animado en el aire](docs/malabares.webp) | ![Un cartel anuncia la segunda pelota](docs/malabares-pelota.webp) | ![Confeti al batir el récord](docs/malabares-record.webp) |
+
 ### Imagen
 
 Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, pixelado o cámara térmica simulada. Al pellizcar en el aire con las dos manos y separarlas se abre un marco, y el filtro solo actúa dentro.
@@ -38,6 +46,7 @@ Cambia el brillo y la saturación con dos barras y aplica un filtro de cómic, p
 
 - **Elegir:** apunta con el índice y junta índice y pulgar.
 - **Salir de un modo:** mantén el índice un segundo sobre **Salir**.
+- **Sonido:** Hechizos y Malabares suenan. Se silencian manteniendo el índice sobre **Silenciar**, y la web lo recuerda.
 - **Sin manos:** los menús y botones también funcionan con ratón y teclado, y `Esc` cierra el modo.
 - **Diagnóstico:** la tecla `D` muestra la fluidez y permite medirla durante 30 segundos.
 
@@ -79,7 +88,7 @@ flowchart LR
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/base/` | Lo común: cámara, detección, seguimiento, gestos, cursor y diagnóstico |
+| `src/base/` | Lo común: cámara, detección, seguimiento, gestos, cursor, sonido y diagnóstico |
 | `src/menu/` | El menú, generado a partir de `src/modos/catalogo.ts` |
 | `src/modos/` | Una carpeta por modo; todos cumplen el contrato de `src/base/modo.ts` |
 | `tests/` | Pruebas de gestos, seguimiento, física y aislamiento entre modos |
@@ -92,6 +101,8 @@ flowchart LR
 - **Los gestos se miden en tamaños de palma.** Funcionan igual cerca o lejos de la cámara. El pellizco usa un umbral para cerrarse y otro para abrirse, y así no parpadea.
 - **Los hechizos distinguen la intención.** Piden tiempo antes de activarse, toleran fallos breves del detector y cada mano sostiene solo uno. Es algo más lento, a cambio de que no salten sin querer.
 - **La luz se calcula en la gráfica.** Cada hechizo es un *shader* que solo pinta su zona y se suma a la cámara oscurecida, sin librerías de gráficos.
+- **El sonido se crea por código.** No hay archivos que descargar ni licencias que revisar, y puede seguir al gesto: el rayo sube de tono al separar las manos.
+- **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 ### Añadir un modo
@@ -99,7 +110,7 @@ flowchart LR
 1. Crea `src/modos/tu-modo/index.ts` y exporta `crear()`, que devuelve un `Modo` (`iniciar`, `actualizar`, `dibujar` y `destruir`).
 2. Añádelo a `src/modos/catalogo.ts`. El menú lo mostrará solo.
 
-Mientras está a medias va en el bloque de desarrollo del catálogo: aparece con `npm run dev`, pero no en la web publicada. Ahora mismo ahí está Malabares.
+Mientras esté a medias, añádelo solo si `import.meta.env.DEV` es cierto: aparecerá con `npm run dev`, pero no en la web publicada.
 
 Idea para más adelante: una mascota virtual.
 

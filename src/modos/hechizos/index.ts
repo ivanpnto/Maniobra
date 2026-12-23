@@ -11,9 +11,6 @@ import { Pistolas, type Pistola } from './pistola';
 import { Rayos } from './rayos';
 import { Sonido } from './sonido';
 
-/** De momento solo en desarrollo: este modo ya es público y los sonidos están por aprobar. */
-const CON_SONIDO = import.meta.env.DEV;
-
 export function crear(): Modo {
   const lienzo = document.createElement('canvas');
   lienzo.className = 'hechizos-lienzo';
@@ -54,7 +51,6 @@ export function crear(): Modo {
       video = contexto.video;
       luz = new Luz(lienzo);
       contexto.contenedor.append(lienzo, ayuda);
-      if (!CON_SONIDO) return;
       try {
         altavoz = new Altavoz();
         sonido = new Sonido(altavoz);
