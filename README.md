@@ -183,6 +183,10 @@ Video is processed on your computer and is never sent anywhere. MediaPipe does s
 
 [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) and its Hand Landmarker model, by Google, under the Apache License 2.0. The model is included in `public/modelos/` along with [its license](public/modelos/LICENSE).
 
+## How it was built
+
+Built with an AI coding assistant; I designed the modes, gestures and visual style and tested everything.
+
 ## License
 
 Released under the [MIT License](LICENSE).
