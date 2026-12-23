@@ -55,6 +55,13 @@ export class Interaccion {
   }
 }
 
+/** Si ese punto de la ventana está sobre un botón que se pulsa dejando la mano encima. */
+export function sobreBoton(p: Punto): boolean {
+  return [...document.querySelectorAll<HTMLElement>('button[data-mantener]')].some(
+    (b) => b.checkVisibility() && dentro(b, p, MARGEN),
+  );
+}
+
 function dentro(boton: HTMLElement, p: Punto, margen: number): boolean {
   const r = boton.getBoundingClientRect();
   return (

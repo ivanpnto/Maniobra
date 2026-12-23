@@ -47,7 +47,7 @@ header { position: absolute; top: 5vh; left: 5vw; }
 header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
 [data-pantalla='modo'] h2, [data-pantalla='menu'] #salir { display: none; }
 
-#salir, .boton-sonido {
+#salir, .boton-modo {
   position: relative;
   min-width: 11rem;
   padding: 1.1rem 1.5rem;
@@ -58,10 +58,10 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
     linear-gradient(#ffb14a99, #ffb14a99) left / calc(var(--avance, 0) * 100%) 100% no-repeat,
     #1c1c1fe6;
 }
-#salir small, .boton-sonido small { display: block; font-size: 0.875rem; font-weight: 400; }
+#salir small, .boton-modo small { display: block; font-size: 0.875rem; font-weight: 400; }
 
-/* Lo ponen los modos con sonido. Se atenúa mientras no obedece a las manos. */
-.boton-sonido { position: absolute; top: 5vh; left: calc(5vw + 13rem); }
+/* Los ponen los modos, a la derecha de Salir. El de sonido se atenúa mientras no obedece a las manos. */
+.boton-modo { position: absolute; top: 5vh; left: calc(5vw + 13rem); }
 .boton-sonido:not([data-mantener]) { opacity: 0.4; }
 
 /* En la parte baja: el brazo se cansa menos y la cara queda a la vista. */

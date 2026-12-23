@@ -1,6 +1,5 @@
 import { Grafica } from '../../base/grafica';
-import type { Borrador } from './borrador';
-import { PASO, type Trazo, type Yema } from './pinceles';
+import { PASO, type Lugar, type Trazo, type Yema } from './pinceles';
 import {
   ACABADO, ARRASTRAR, CORREGIR, DIVERGENCIA, PRESION, REMOLINOS, ROTACION, TRAZO, VERTICES,
 } from './shaders';
@@ -23,6 +22,8 @@ const CUAJO = 0.1;
 /** Altos de imagen. */
 const RADIO = 0.0115;
 const RADIO_EMPUJE = 0.018;
+/** Alto en píxeles de la imagen que se guarda. */
+const ALTO_RETRATO = 1080;
 
 interface Malla {
   textura: WebGLTexture;
@@ -38,6 +39,12 @@ interface Doble {
 interface Pasada {
   programa: WebGLProgram;
   lugares: Map<string, WebGLUniformLocation | null>;
+}
+
+/** El aviso de que se va a borrar. */
+interface Gesto {
+  punos: readonly Lugar[];
+  avance: number;
 }
 
 /** Fluido incompresible en la gráfica: arrastra, forma remolinos y corrige la presión. */
@@ -128,7 +135,7 @@ export class Fluido {
     });
   }
 
-  dibujar(yemas: readonly Yema[], { punos, avance }: Borrador): void {
+  dibujar(yemas: readonly Yema[], { punos, avance }: Gesto, limpio = 0): void {
     this.grafica.comprobar();
     if (!this.aspecto) return;
     const { gl } = this;
@@ -143,8 +150,19 @@ export class Fluido {
     gl.uniform3fv(this.lugar(this.pasadas.acabado, 'yemas'), lugares);
     gl.uniform3fv(this.lugar(this.pasadas.acabado, 'tonos'), tonos);
     this.pasar(this.pasadas.acabado, null, { pintura: this.pintura.lee }, {
-      avance, punos: [0, 1].flatMap((i) => [punos[i]?.x ?? 0, punos[i]?.y ?? 0]),
+      avance, limpio, punos: [0, 1].flatMap((i) => [punos[i]?.x ?? 0, punos[i]?.y ?? 0]),
     });
+  }
+
+  /** Dibuja solo la pintura, en grande y sobre un lienzo claro, y la entrega para copiarla. */
+  retratar(copiar: (lienzo: HTMLCanvasElement) => void): void {
+    const { width, height } = this.lienzo;
+    this.lienzo.height = ALTO_RETRATO;
+    this.lienzo.width = Math.round(ALTO_RETRATO * this.aspecto);
+    this.dibujar([], { punos: [], avance: 0 }, 1);
+    copiar(this.lienzo);
+    this.lienzo.width = width;
+    this.lienzo.height = height;
   }
 
   destruir(): void {

@@ -111,7 +111,7 @@ uniform sampler2D video, pintura;
 uniform vec3 yemas[10];
 uniform vec3 tonos[10];
 uniform vec4 punos;
-uniform float avance;
+uniform float avance, limpio;
 float altura(vec2 p) {
   vec4 t = texture(pintura, p);
   return smoothstep(0.12, 0.75, t.a) + 0.22 * t.a
@@ -119,7 +119,7 @@ float altura(vec2 p) {
 }
 void main() {
   vec4 t = texture(pintura, uv);
-  vec3 fondo = texture(video, uv).rgb * 0.72;
+  vec3 fondo = mix(texture(video, uv).rgb * 0.72, vec3(0.95, 0.93, 0.89), limpio);
   vec2 e = 0.0022 / vec2(aspecto, 1.0);
   // La pantalla refleja la imagen: la luz se calcula ya en espejo para que venga de la izquierda.
   vec3 n = normalize(vec3(

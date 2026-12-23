@@ -9,7 +9,7 @@ export class BotonSonido {
     const indicacion = document.createElement('small');
     indicacion.textContent = 'Mantén el índice aquí';
     this.elemento.type = 'button';
-    this.elemento.className = 'boton-sonido';
+    this.elemento.className = 'boton-modo boton-sonido';
     this.elemento.append(this.rotulo, indicacion);
     this.elemento.addEventListener('click', () => {
       altavoz.silenciado = !altavoz.silenciado;

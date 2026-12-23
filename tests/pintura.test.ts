@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest';
+import type { Altavoz } from '../src/base/altavoz';
 import type { Mano } from '../src/base/manos';
 import { Borrador } from '../src/modos/pintura/borrador';
+import { nombre } from '../src/modos/pintura/guardar';
 import { Pinceles, type Trazo } from '../src/modos/pintura/pinceles';
+import { Sonido } from '../src/modos/pintura/sonido';
 
 const INDICE = 8;
 
@@ -144,4 +147,37 @@ test('perder un puño un instante no obliga a empezar de nuevo', () => {
   const a = mano(0.3, 0.5, CERRADA);
   const b = mano(0.7, 0.5, CERRADA, 2, 'izquierda');
   expect(borrados([600, a, b], [100, a], [700, a, b])).toBe(1);
+});
+
+test('el murmullo suena más con más velocidad, por su lado, y se apaga al parar', () => {
+  let voces = 0;
+  let ultimo = { volumen: 0, frecuencia: 0, lado: 0 };
+  const altavoz = {
+    tono() {},
+    soplo() {},
+    voz: () => (voces++, { ajustar: (e: typeof ultimo) => (ultimo = e), parar: () => voces-- }),
+  } as unknown as Altavoz;
+  const s = new Sonido(altavoz, () => 1);
+  const trazo = (vx: number): Trazo =>
+    ({ x0: 0.2, y0: 0, x: 0.2, y: 0, vx, vy: 0, color: 0, pinta: true });
+  const media = (v: number) => {
+    let suma = 0;
+    for (let i = 0; i < 200; i++) {
+      s.mover(v ? [trazo(v)] : [], (x) => 1 - 2 * x, 16);
+      if (i >= 100) suma += ultimo.volumen / 100;
+    }
+    return suma;
+  };
+  const lento = media(0.2);
+  expect(media(1)).toBeGreaterThan(lento * 3);
+  expect(ultimo.lado).toBeCloseTo(0.6, 1);
+  expect(voces).toBe(1);
+  media(0);
+  expect(voces).toBe(0);
+});
+
+test('el nombre del dibujo lleva la fecha y vale en Windows', () => {
+  const n = nombre(new Date(2026, 11, 3, 9, 5, 7));
+  expect(n).toBe('Maniobra 2026-12-03 09.05.07.png');
+  expect(n).not.toMatch(/[\\/:*?"<>|]/);
 });
