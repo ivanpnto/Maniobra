@@ -31,8 +31,8 @@ const HILOS: { dedo: Dedo; parte: Parte; x: number; alza: number; abre: number }
   // Como en las de verdad, los hombros también cuelgan: el tronco sigue la inclinación de la mano.
   { dedo: 'corazon', parte: 'hombroA', x: 0.038, alza: 0, abre: 0 },
   { dedo: 'corazon', parte: 'hombroB', x: -0.038, alza: 0, abre: 0 },
-  { dedo: 'indice', parte: 'manoA', x: 0.1, alza: 0.21, abre: 0.05 },
-  { dedo: 'menique', parte: 'manoB', x: -0.1, alza: 0.21, abre: -0.05 },
+  { dedo: 'indice', parte: 'manoA', x: 0.1, alza: 0.21, abre: 0.08 },
+  { dedo: 'menique', parte: 'manoB', x: -0.1, alza: 0.21, abre: -0.08 },
   { dedo: 'pulgar', parte: 'rodillaA', x: 0.05, alza: 0.1, abre: 0.05 },
   { dedo: 'anular', parte: 'rodillaB', x: -0.05, alza: 0.1, abre: -0.05 },
 ];
