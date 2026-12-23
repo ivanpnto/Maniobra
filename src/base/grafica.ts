@@ -10,16 +10,22 @@ void main() {
 /** Nombres con los que se presentan los navegadores que dibujan con el procesador. */
 const SIN_GRAFICA = /swiftshader|basic render|llvmpipe|softpipe|software/i;
 
-/** Texto para el usuario si los modos van a ir mal en este navegador; vacío si todo está bien. */
-export function avisoGrafica(): string {
+/** Si el navegador no usa la tarjeta gráfica y lo calcula todo con el procesador. */
+export function dibujaPorSoftware(): boolean {
   const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) {
-    return 'Este navegador no puede usar WebGL 2 y los modos no se abrirán. Prueba con Edge o Chrome actualizados.';
-  }
+  if (!gl) return true;
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const nombre = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return SIN_GRAFICA.test(nombre)
+  return SIN_GRAFICA.test(nombre);
+}
+
+/** Texto para el usuario si los modos van a ir mal en este navegador; vacío si todo está bien. */
+export function avisoGrafica(): string {
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    return 'Este navegador no puede usar WebGL 2 y los modos no se abrirán. Prueba con Edge o Chrome actualizados.';
+  }
+  return dibujaPorSoftware()
     ? 'Este navegador no está usando la tarjeta gráfica y todo irá lento. Activa la aceleración por hardware en sus ajustes o prueba con otro.'
     : '';
 }
@@ -62,12 +68,17 @@ export class Grafica {
     return programa;
   }
 
-  /** Sube a la gráfica la imagen actual. Es lo más caro: solo cuando la cámara da una nueva. */
-  cargar(video: HTMLVideoElement): void {
+  /**
+   * Sube a la gráfica la imagen actual. Es lo más caro: solo cuando la cámara da una nueva.
+   * `escala` reduce el lienzo, no la imagen de la cámara.
+   */
+  cargar(video: HTMLVideoElement, escala = 1): void {
     const { gl, lienzo } = this;
-    if (lienzo.width !== video.videoWidth || lienzo.height !== video.videoHeight) {
-      lienzo.width = video.videoWidth;
-      lienzo.height = video.videoHeight;
+    const ancho = Math.round(video.videoWidth * escala);
+    const alto = Math.round(video.videoHeight * escala);
+    if (lienzo.width !== ancho || lienzo.height !== alto) {
+      lienzo.width = ancho;
+      lienzo.height = alto;
       gl.viewport(0, 0, lienzo.width, lienzo.height);
     }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);

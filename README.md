@@ -103,7 +103,7 @@ Abre la dirección que aparece en la terminal y acepta el aviso.
 
 Cada cambio en `main` que pasa las pruebas se publica solo en GitHub Pages.
 
-Está pensado para ordenador y probado en Windows con Edge, donde va a 60 imágenes por segundo con una GTX 1660 SUPER. En móvil no está probado. Si va a tirones, comprueba que el navegador tenga activada la aceleración por hardware: la web avisa cuando detecta que no la usa.
+Está pensado para ordenador y probado en Windows con Edge, donde va a 60 imágenes por segundo con una GTX 1660 SUPER. En móvil no está probado. En equipos más lentos baja sola la calidad hasta ir fluida; la tecla `D` muestra en qué nivel está. Si aun así va a tirones, comprueba que el navegador tenga activada la aceleración por hardware: la web avisa cuando detecta que no la usa.
 
 ## Cómo funciona
 
@@ -137,6 +137,7 @@ flowchart LR
 - **En Malabares, la física va aparte del dibujo.** El juego avisa de lo que pasa y otras piezas lo pintan y lo hacen sonar. Así un programa puede jugar partidas enteras en las pruebas.
 - **La marioneta es una física propia y pequeña.** Trece puntos unidos por piezas rígidas y colgados de hilos, a 480 pasos fijos por segundo: se mueve igual en cualquier pantalla. El detector pierde las manos a ratos, así que cada muñeco espera a la suya antes de caerse.
 - **La pintura es un fluido simulado en la gráfica.** En cada paso arrastra la velocidad y el color, refuerza los remolinos y resta la presión para que nada se comprima. La velocidad se calcula en una malla cuatro veces menor que la del color, porque el ojo sigue el color. Por debajo de cierta velocidad se detiene del todo: si no, el dibujo seguiría moviéndose y los colores acabarían sucios.
+- **La calidad se adapta al equipo.** Si la pantalla baja de 45 imágenes por segundo, se dibuja a menos resolución y se detectan las manos con menos frecuencia. Si sobra fluidez, vuelve a subir, y si bajar no mejora nada, la recupera. Sin tarjeta gráfica, las manos se detectan con el procesador, que en ese caso es unas cuatro veces más rápido.
 - **Los botones son HTML normal.** La mano acaba en un clic, por lo que ratón y teclado funcionan sin código aparte.
 
 ### Añadir un modo

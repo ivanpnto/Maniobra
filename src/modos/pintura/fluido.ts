@@ -1,3 +1,4 @@
+import type { Calidad, Nivel } from '../../base/calidad';
 import { Grafica } from '../../base/grafica';
 import { PASO, type Lugar, type Trazo, type Yema } from './pinceles';
 import {
@@ -11,9 +12,10 @@ const PALETA = ['#e63946', '#ff9f1c', '#ffe066', '#1fa187', '#f4f1e8'].map((hex)
 
 /** Filas de cada malla. El ojo sigue el color, no la velocidad: esta puede ser cuatro veces menor. */
 const FILAS_VELOCIDAD = 180;
-const FILAS_PINTURA = 720;
-/** Repasos de la presión. Menos ahorra poco y deja que la pintura se comprima. */
-const REPASOS = 22;
+/** Según la calidad: es lo que más cuesta. */
+const FILAS_PINTURA = [720, 540, 432] as const;
+/** Repasos de la presión. Con menos, la pintura se comprime un poco. */
+const REPASOS = [22, 16, 12] as const;
 const REMOLINO = 9;
 /** Segundos que tarda en frenarse el movimiento. */
 const FRENO = 1.6;
@@ -22,6 +24,10 @@ const CUAJO = 0.1;
 /** Altos de imagen. */
 const RADIO = 0.0115;
 const RADIO_EMPUJE = 0.018;
+/** Radios a los que un trazo ya no se nota: fuera de ahí no se pinta nada. */
+const BORDE = 3;
+/** Pasos sin trazos hasta que todo se ha parado. Desde ahí no hay nada que calcular. */
+const REPOSO = 6 / PASO;
 /** Alto en píxeles de la imagen que se guarda. */
 const ALTO_RETRATO = 1080;
 
@@ -53,6 +59,8 @@ export class Fluido {
   private readonly gl: WebGL2RenderingContext;
   private readonly pasadas;
   private aspecto = 0;
+  private nivel: Nivel = 0;
+  private quieto = Infinity;
   private velocidad!: Doble;
   private presion!: Doble;
   private pintura!: Doble;
@@ -82,40 +90,48 @@ export class Fluido {
   }
 
   /** Con cada imagen nueva de la cámara. Si cambia de forma, la pintura empieza de cero. */
-  cargar(video: HTMLVideoElement): void {
-    this.grafica.cargar(video);
-    const aspecto = this.lienzo.width / this.lienzo.height;
-    if (aspecto === this.aspecto) return;
+  cargar(video: HTMLVideoElement, { nivel, escala }: Pick<Calidad, 'nivel' | 'escala'>): void {
+    this.grafica.cargar(video, escala);
+    const aspecto = video.videoWidth / video.videoHeight;
+    if (aspecto === this.aspecto) {
+      if (nivel !== this.nivel) this.ajustar(nivel);
+      return;
+    }
     this.aspecto = aspecto;
+    this.nivel = nivel;
     const { gl } = this;
     for (const doble of [this.velocidad, this.presion, this.pintura]) {
       if (doble) [doble.lee, doble.escribe].forEach((m) => this.borrar(m));
     }
     if (this.auxiliar) this.borrar(this.auxiliar);
-    const doble = (filas: number, formato: number): Doble => ({
-      lee: this.malla(filas, formato),
-      escribe: this.malla(filas, formato),
-    });
-    this.velocidad = doble(FILAS_VELOCIDAD, gl.RG16F);
-    this.presion = doble(FILAS_VELOCIDAD, gl.R16F);
-    this.pintura = doble(FILAS_PINTURA, gl.RGBA16F);
+    this.velocidad = this.doble(FILAS_VELOCIDAD, gl.RG16F);
+    this.presion = this.doble(FILAS_VELOCIDAD, gl.R16F);
+    this.pintura = this.doble(FILAS_PINTURA[nivel], gl.RGBA16F);
     this.auxiliar = this.malla(FILAS_VELOCIDAD, gl.R16F);
+  }
+
+  /** Cambia el detalle de la pintura sin perder el dibujo. */
+  private ajustar(nivel: Nivel): void {
+    this.nivel = nivel;
+    const antes = this.pintura;
+    this.pintura = this.doble(FILAS_PINTURA[nivel], this.gl.RGBA16F);
+    this.pasar(this.pasadas.arrastrar, this.pintura, { campo: antes.lee, velocidad: this.velocidad.lee }, {
+      dt: 0, queda: 1, caida: 0,
+    });
+    this.borrar(antes.lee);
+    this.borrar(antes.escribe);
   }
 
   /** Un paso de la simulación, siempre de la misma duración. */
   avanzar(trazos: readonly Trazo[], caida: number): void {
     if (!this.aspecto) return;
+    this.quieto = trazos.length > 0 || caida > 0 ? 0 : this.quieto + 1;
+    if (this.quieto > REPOSO) return;
     const { pasadas: p, velocidad: v, presion, pintura, auxiliar } = this;
     for (const { x0, y0, x, y, vx, vy, color, pinta } of trazos) {
       const tramo = [x0, y0, x, y];
-      this.pasar(p.trazo, v, { campo: v.lee }, {
-        tramo, valor: [vx, vy, 0, 0], radio: RADIO_EMPUJE, fuerza: 0.35,
-      });
-      if (pinta) {
-        this.pasar(p.trazo, pintura, { campo: pintura.lee }, {
-          tramo, valor: [...PALETA[color]!, 1], radio: RADIO, fuerza: 0.75,
-        });
-      }
+      this.trazar(v.lee, tramo, [vx, vy, 0, 1], RADIO_EMPUJE, 0.35);
+      if (pinta) this.trazar(pintura.lee, tramo, [...PALETA[color]!, 1], RADIO, 0.75);
     }
     this.pasar(p.rotacion, auxiliar, { velocidad: v.lee });
     this.pasar(p.remolinos, v, { velocidad: v.lee, rotacion: auxiliar }, {
@@ -123,7 +139,7 @@ export class Fluido {
     });
     this.pasar(p.divergencia, auxiliar, { velocidad: v.lee });
     // Se parte de la presión del paso anterior, que ya casi vale.
-    for (let i = 0; i < REPASOS; i++) {
+    for (let i = 0; i < REPASOS[this.nivel]; i++) {
       this.pasar(p.presion, presion, { presion: presion.lee, divergencia: auxiliar });
     }
     this.pasar(p.corregir, v, { velocidad: v.lee, presion: presion.lee });
@@ -169,6 +185,27 @@ export class Fluido {
     this.grafica.destruir();
   }
 
+  /**
+   * Añade una pincelada encima de lo que hay. Solo se recorre su recuadro: rehacer la malla entera
+   * por cada dedo era lo que más costaba de todo el modo.
+   */
+  private trazar(malla: Malla, tramo: number[], valor: number[], radio: number, fuerza: number): void {
+    const { gl } = this;
+    const [x0, y0, x1, y1] = tramo as [number, number, number, number];
+    const borde = radio * BORDE;
+    const izquierda = Math.floor((Math.min(x0, x1) - borde) * malla.alto);
+    const arriba = Math.floor((Math.min(y0, y1) - borde) * malla.alto);
+    const ancho = Math.ceil((Math.abs(x1 - x0) + borde * 2) * malla.alto) + 1;
+    const alto = Math.ceil((Math.abs(y1 - y0) + borde * 2) * malla.alto) + 1;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(izquierda, arriba, ancho, alto);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.pasar(this.pasadas.trazo, malla, {}, { tramo, valor, radio, fuerza });
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
   private pasar(
     pasada: Pasada,
     destino: Malla | Doble | null,
@@ -209,6 +246,10 @@ export class Fluido {
       lugares.set(nombre, lugar);
     }
     return lugar;
+  }
+
+  private doble(filas: number, formato: number): Doble {
+    return { lee: this.malla(filas, formato), escribe: this.malla(filas, formato) };
   }
 
   private malla(alto: number, formato: number): Malla {

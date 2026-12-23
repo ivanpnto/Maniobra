@@ -1,6 +1,6 @@
 import { Altavoz } from '../../base/altavoz';
 import { BotonSonido } from '../../base/boton-sonido';
-import type { Modo } from '../../base/modo';
+import type { ContextoModo, Modo } from '../../base/modo';
 import { aVentana, zonaVisible } from '../../base/puntero';
 import { dibujarMarioneta } from './dibujo';
 import { dibujarSombra, Escenario, FONDO_SUELO, type Luz, type Vista } from './escenario';
@@ -9,6 +9,9 @@ import { medirTirones, senala } from './hilos';
 import { Marionetas, type MarionetaVisible } from './marionetas';
 import { dibujarPalmada, Palmadas, type Palmada } from './palmada';
 import { Sonido } from './sonido';
+
+/** Filas del lienzo como mucho, según la calidad. En una pantalla 4K, más no se distinguen. */
+const FILAS = [1440, 810, 600] as const;
 
 export function crear(): Modo {
   const lienzo = document.createElement('canvas');
@@ -31,10 +34,11 @@ export function crear(): Modo {
   let sonido: Sonido | undefined;
   let volumen: BotonSonido | undefined;
   let video: HTMLVideoElement;
+  let calidad: ContextoModo['calidad'];
 
   return {
     iniciar(contexto) {
-      video = contexto.video;
+      ({ video, calidad } = contexto);
       contexto.contenedor.append(lienzo, ayuda);
       try {
         altavoz = new Altavoz();
@@ -73,7 +77,7 @@ export function crear(): Modo {
       if (ayuda.textContent !== texto) ayuda.textContent = texto;
     },
     dibujar() {
-      const densidad = Math.min(devicePixelRatio, 2);
+      const densidad = Math.min(devicePixelRatio, 2, FILAS[calidad.nivel] / innerHeight);
       const ancho = Math.round(innerWidth * densidad);
       const alto = Math.round(innerHeight * densidad);
       if (lienzo.width !== ancho || lienzo.height !== alto) {

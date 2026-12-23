@@ -1,8 +1,9 @@
 import { alPerderCamara } from './base/camara';
+import { Calidad } from './base/calidad';
 import type { Detector } from './base/detector';
 import { Diagnostico } from './base/diagnostico';
 import { COLORES, dibujarSombra, resaltarManos } from './base/dibujo';
-import { avisoGrafica } from './base/grafica';
+import { avisoGrafica, dibujaPorSoftware } from './base/grafica';
 import { Interaccion } from './base/interaccion';
 import { Manos, type Mano } from './base/manos';
 import type { Modo } from './base/modo';
@@ -22,7 +23,8 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
   const pista = $('#pista');
   const manos = new Manos();
   const interaccion = new Interaccion(raiz);
-  const diagnostico = new Diagnostico($('#diagnostico'), video, detector.procesador);
+  const calidad = new Calidad(dibujaPorSoftware() ? 2 : 0);
+  const diagnostico = new Diagnostico($('#diagnostico'), video, detector.procesador, calidad);
   const cursores: Record<Lado, HTMLElement> = {
     izquierda: crearCursor('izquierda'),
     derecha: crearCursor('derecha'),
@@ -56,8 +58,11 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
       const actual = { modo: crear(), control: new AbortController(), listo: false };
       abierto = actual;
       raiz.dataset.pantalla = 'modo';
-      await actual.modo.iniciar({ contenedor: espacio, video, senal: actual.control.signal });
+      await actual.modo.iniciar({
+        contenedor: espacio, video, calidad, senal: actual.control.signal,
+      });
       actual.listo = true;
+      calidad.reiniciar();
     } catch (error) {
       console.error(error);
       cerrar(`No se ha podido abrir ${ficha.nombre}`);
@@ -78,13 +83,15 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
   alPerderCamara(video, () => cerrar('La cámara se ha desconectado. Conéctala y recarga la página'));
 
   let ultimaImagen = -1;
+  let ultimaDeteccion = -Infinity;
   let anterior = performance.now();
   const paso = (ahora: number) => {
     requestAnimationFrame(paso);
+    calidad.imagen(Math.max(0, ahora - anterior));
     const dt = Math.min(DT_MAXIMO, Math.max(0, ahora - anterior));
     anterior = ahora;
 
-    // La pantalla suele ir más rápida que la cámara: cada imagen se analiza una sola vez.
+    // La pantalla suele ir más rápida que la cámara: cada imagen se analiza como mucho una vez.
     const imagenNueva =
       video.currentTime !== ultimaImagen && video.readyState >= video.HAVE_CURRENT_DATA;
     if (imagenNueva) {
@@ -96,10 +103,13 @@ export function arrancar(raiz: HTMLElement, video: HTMLVideoElement, detector: D
         sombra.canvas.width = 160;
         sombra.canvas.height = Math.round((160 * imagen.alto) / imagen.ancho);
       }
-      const inicio = performance.now();
-      const detectadas = detector.detectar(video, inicio);
-      diagnostico.deteccion(ahora, performance.now() - inicio, detectadas.length);
-      manos.detectadas(detectadas, ahora, imagen, { ancho: innerWidth, alto: innerHeight });
+      if (ahora - ultimaDeteccion >= calidad.descanso) {
+        ultimaDeteccion = ahora;
+        const inicio = performance.now();
+        const detectadas = detector.detectar(video, inicio);
+        diagnostico.deteccion(ahora, performance.now() - inicio, detectadas.length);
+        manos.detectadas(detectadas, ahora, imagen, { ancho: innerWidth, alto: innerHeight });
+      }
     }
 
     const visibles = manos.avanzar(dt, innerHeight);

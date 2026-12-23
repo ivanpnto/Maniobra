@@ -32,16 +32,18 @@ void main() {
   color = caida > 0.0 && origen.y < 0.0 ? vec4(0.0) : texture(campo, origen) * queda;
 }`;
 
-/** Una pincelada: el tramo entre dos posiciones de la yema. Sin él, un gesto rápido haría puntos. */
+/**
+ * Una pincelada: el tramo entre dos posiciones de la yema. Sin él, un gesto rápido haría puntos.
+ * La opacidad dice cuánto sustituye a lo que hay debajo.
+ */
 export const TRAZO = `${CABECERA}
-uniform sampler2D campo;
 uniform vec4 tramo, valor;
 uniform float radio, fuerza;
 void main() {
   vec2 p = uv * vec2(aspecto, 1.0) - tramo.xy;
   vec2 d = tramo.zw - tramo.xy;
   float cerca = length(p - d * clamp(dot(p, d) / max(dot(d, d), 1e-8), 0.0, 1.0)) / radio;
-  color = mix(texture(campo, uv), valor, exp(-cerca * cerca) * fuerza);
+  color = vec4(valor.rgb, exp(-cerca * cerca) * fuerza);
 }`;
 
 export const ROTACION = `${CABECERA}
@@ -117,9 +119,7 @@ float altura(vec2 p) {
   return smoothstep(0.12, 0.75, t.a) + 0.22 * t.a
     + 0.1 * dot(t.rgb / max(t.a, 0.05), vec3(0.5, 0.3, 0.2));
 }
-void main() {
-  vec4 t = texture(pintura, uv);
-  vec3 fondo = mix(texture(video, uv).rgb * 0.72, vec3(0.95, 0.93, 0.89), limpio);
+vec3 relieve(vec4 t) {
   vec2 e = 0.0022 / vec2(aspecto, 1.0);
   // La pantalla refleja la imagen: la luz se calcula ya en espejo para que venga de la izquierda.
   vec3 n = normalize(vec3(
@@ -128,12 +128,18 @@ void main() {
     0.17));
   vec3 luz = normalize(vec3(-0.5, 0.7, 0.75));
   vec3 relleno = normalize(vec3(0.7, 0.3, 0.5));
-  float sombra = smoothstep(0.12, 0.45, texture(pintura, uv + vec2(0.006, -0.012)).a);
   vec3 c = t.rgb / max(t.a, 0.02);
-  c = c * (0.38 + 0.72 * max(dot(n, luz), 0.0))
+  return c * (0.38 + 0.72 * max(dot(n, luz), 0.0))
     + 0.85 * pow(max(reflect(-luz, n).z, 0.0), 38.0)
     + 0.12 * pow(max(reflect(-relleno, n).z, 0.0), 14.0);
-  c = mix(fondo * (1.0 - 0.5 * sombra), c, smoothstep(0.16, 0.24, t.a));
+}
+void main() {
+  vec4 t = texture(pintura, uv);
+  vec3 fondo = mix(texture(video, uv).rgb * 0.72, vec3(0.95, 0.93, 0.89), limpio);
+  float sombra = smoothstep(0.12, 0.45, texture(pintura, uv + vec2(0.006, -0.012)).a);
+  vec3 c = fondo * (1.0 - 0.5 * sombra);
+  // Sin pintura no hay relieve que calcular, y al principio casi todo el lienzo está vacío.
+  if (t.a > 0.16) c = mix(c, relieve(t), smoothstep(0.16, 0.24, t.a));
   // La pintura tapa las manos: un punto por yema dice dónde está y si suelta color.
   for (int i = 0; i < 10; i++) {
     if (yemas[i].z <= 0.0) continue;

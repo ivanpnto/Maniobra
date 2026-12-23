@@ -1,7 +1,7 @@
 import { Altavoz } from '../../base/altavoz';
 import { BotonSonido } from '../../base/boton-sonido';
 import { guardar, leer } from '../../base/memoria';
-import type { Modo } from '../../base/modo';
+import type { ContextoModo, Modo } from '../../base/modo';
 import { aVentana, zonaVisible } from '../../base/puntero';
 import { Dibujo } from './dibujo';
 import { Efectos } from './efectos';
@@ -28,6 +28,7 @@ export function crear(): Modo {
   const efectos = new Efectos(adornos, calma);
   let guardado = juego.record;
   let video: HTMLVideoElement;
+  let calidad: ContextoModo['calidad'];
   let dibujo: Dibujo | undefined;
   let altavoz: Altavoz | undefined;
   let sonido: Sonido | undefined;
@@ -92,7 +93,7 @@ export function crear(): Modo {
 
   return {
     iniciar(contexto) {
-      video = contexto.video;
+      ({ video, calidad } = contexto);
       dibujo = new Dibujo(lienzo);
       contexto.contenedor.append(lienzo, adornos, marcador, ayuda);
       try {
@@ -120,7 +121,7 @@ export function crear(): Modo {
     dibujar() {
       if (!dibujo) return;
       if (video.currentTime !== ultimaImagen) {
-        dibujo.cargar(video);
+        dibujo.cargar(video, calidad.escala);
         ultimaImagen = video.currentTime;
       }
       dibujo.dibujar(juego.pelotas, tiempo);

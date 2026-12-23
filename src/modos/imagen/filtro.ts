@@ -131,8 +131,8 @@ export class Filtro {
     this.marco = gl.getUniformLocation(programa, 'marco');
   }
 
-  cargar(video: HTMLVideoElement): void {
-    this.grafica.cargar(video);
+  cargar(video: HTMLVideoElement, escala: number): void {
+    this.grafica.cargar(video, escala);
   }
 
   dibujar(ajustes: Ajustes): void {

@@ -1,6 +1,6 @@
 import { Altavoz } from '../../base/altavoz';
 import { BotonSonido } from '../../base/boton-sonido';
-import type { Modo } from '../../base/modo';
+import type { ContextoModo, Modo } from '../../base/modo';
 import { aVentana, zonaVisible } from '../../base/puntero';
 import { Balas } from './balas';
 import { Escudos } from './escudos';
@@ -40,6 +40,7 @@ export function crear(): Modo {
   aprender();
 
   let video: HTMLVideoElement;
+  let calidad: ContextoModo['calidad'];
   let luz: Luz | undefined;
   let altavoz: Altavoz | undefined;
   let sonido: Sonido | undefined;
@@ -49,7 +50,7 @@ export function crear(): Modo {
 
   return {
     iniciar(contexto) {
-      video = contexto.video;
+      ({ video, calidad } = contexto);
       luz = new Luz(lienzo);
       contexto.contenedor.append(lienzo, ayuda);
       try {
@@ -112,7 +113,7 @@ export function crear(): Modo {
     dibujar() {
       if (!luz) return;
       if (video.currentTime !== ultimaImagen) {
-        luz.cargar(video);
+        luz.cargar(video, calidad.escala);
         ultimaImagen = video.currentTime;
       }
       luz.dibujar(escena, tiempo);

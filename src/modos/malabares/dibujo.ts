@@ -29,8 +29,8 @@ export class Dibujo {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  cargar(video: HTMLVideoElement): void {
-    this.grafica.cargar(video);
+  cargar(video: HTMLVideoElement, escala: number): void {
+    this.grafica.cargar(video, escala);
   }
 
   /** `tiempo`, en segundos. */

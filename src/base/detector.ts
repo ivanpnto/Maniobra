@@ -1,4 +1,5 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { dibujaPorSoftware } from './grafica';
 
 /** Coordenadas de 0 a 1 respecto a la imagen, sin espejo. */
 export interface Punto {
@@ -40,11 +41,13 @@ export async function crearDetector(): Promise<Detector> {
       numHands: 2,
     });
 
-  let procesador: 'GPU' | 'CPU' = 'GPU';
+  // Sin tarjeta gráfica, imitar una es unas cuatro veces más lento que calcular directamente.
+  let procesador: 'GPU' | 'CPU' = dibujaPorSoftware() ? 'CPU' : 'GPU';
   let modelo: HandLandmarker;
   try {
-    modelo = await crear('GPU');
+    modelo = await crear(procesador);
   } catch (error) {
+    if (procesador === 'CPU') throw error;
     console.warn('La GPU no está disponible para la detección; se usa la CPU.', error);
     procesador = 'CPU';
     modelo = await crear('CPU');

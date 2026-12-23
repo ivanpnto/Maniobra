@@ -1,7 +1,7 @@
 import { Altavoz } from '../../base/altavoz';
 import { BotonSonido } from '../../base/boton-sonido';
 import { sobreBoton } from '../../base/interaccion';
-import type { Modo } from '../../base/modo';
+import type { ContextoModo, Modo } from '../../base/modo';
 import { aVentana } from '../../base/puntero';
 import { Borrador } from './borrador';
 import './estilos.css';
@@ -35,6 +35,7 @@ export function crear(): Modo {
   let altavoz: Altavoz | undefined;
   let sonido: Sonido | undefined;
   let video: HTMLVideoElement;
+  let calidad: ContextoModo['calidad'];
   let ultimaImagen = -1;
   let pintando = 0;
   let recordado = 0;
@@ -61,7 +62,7 @@ export function crear(): Modo {
 
   return {
     iniciar(contexto) {
-      video = contexto.video;
+      ({ video, calidad } = contexto);
       fluido = new Fluido(lienzo);
       contexto.contenedor.append(lienzo, ayuda, guardar);
       guardar.addEventListener('click', () => {
@@ -108,7 +109,7 @@ export function crear(): Modo {
     dibujar() {
       if (!fluido) return;
       if (video.currentTime !== ultimaImagen) {
-        fluido.cargar(video);
+        fluido.cargar(video, calidad);
         ultimaImagen = video.currentTime;
       }
       if (pedido) {

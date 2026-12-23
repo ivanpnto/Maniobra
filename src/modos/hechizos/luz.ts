@@ -95,8 +95,8 @@ export class Luz {
     gl.blendFunc(gl.ONE, gl.ONE);
   }
 
-  cargar(video: HTMLVideoElement): void {
-    this.grafica.cargar(video);
+  cargar(video: HTMLVideoElement, escala: number): void {
+    this.grafica.cargar(video, escala);
   }
 
   /** `tiempo`, en segundos. */

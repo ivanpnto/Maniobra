@@ -1,5 +1,5 @@
 import type { Mano } from '../../base/manos';
-import type { Modo } from '../../base/modo';
+import type { ContextoModo, Modo } from '../../base/modo';
 import { aImagen, aVentana, type Medidas } from '../../base/puntero';
 import { apunta, type Zona } from './arrastre';
 import { Barra } from './barra';
@@ -103,12 +103,13 @@ export function crear(): Modo {
   let contenedor: HTMLElement;
   let filtro: Filtro | undefined;
   let video: HTMLVideoElement;
+  let calidad: ContextoModo['calidad'];
   let ultimaImagen = -1;
   let dibujados = ORIGINAL;
 
   return {
     iniciar(contexto) {
-      ({ video, contenedor } = contexto);
+      ({ video, contenedor, calidad } = contexto);
       filtro = new Filtro(lienzo);
       contenedor.append(
         lienzo,
@@ -131,7 +132,7 @@ export function crear(): Modo {
         : { brillo: brillo.valor, saturacion: saturacion.valor, efecto, marco };
       const nueva = video.currentTime !== ultimaImagen;
       if (!filtro || (!nueva && iguales(ajustes, dibujados))) return;
-      if (nueva) filtro.cargar(video);
+      if (nueva) filtro.cargar(video, calidad.escala);
       ultimaImagen = video.currentTime;
       dibujados = ajustes;
       filtro.dibujar(ajustes);

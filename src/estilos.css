@@ -69,7 +69,7 @@ header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
   position: absolute;
   inset: auto 8vw 15vh;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 1.5vw;
 }
 .tarjeta {

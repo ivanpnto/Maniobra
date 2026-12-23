@@ -1,3 +1,4 @@
+import type { Calidad } from './calidad';
 import type { Mano } from './manos';
 
 export interface ContextoModo {
@@ -5,6 +6,8 @@ export interface ContextoModo {
   readonly contenedor: HTMLElement;
   /** La cámara, para leer su imagen. Abrirla y cerrarla es cosa de la base. */
   readonly video: HTMLVideoElement;
+  /** Cuánto se puede gastar en dibujar. Cambia sobre la marcha: hay que mirarla en cada imagen. */
+  readonly calidad: Pick<Calidad, 'nivel' | 'escala'>;
   /** Se cancela al salir. Sirve para `addEventListener(…, { signal })` y `fetch`. */
   readonly senal: AbortSignal;
 }

@@ -1,6 +1,8 @@
+import type { Calidad } from './calidad';
 import { Medidor } from './medidor';
 
 const DURACION = 30_000;
+const NOMBRES = ['alta', 'media', 'baja'] as const;
 
 /** Panel oculto (tecla D) para comparar equipos y vigilar la fluidez. */
 export class Diagnostico {
@@ -17,6 +19,7 @@ export class Diagnostico {
     private readonly panel: HTMLElement,
     private readonly video: HTMLVideoElement,
     private readonly procesador: string,
+    private readonly calidad: Calidad,
   ) {
     this.datos = panel.querySelector('.datos')!;
     this.resultado = panel.querySelector('.resultado')!;
@@ -53,6 +56,7 @@ export class Diagnostico {
         `Cámara: ${r.camara.toFixed(0)} img/s`,
         `Detección: ${r.deteccionMedia.toFixed(1)} ms`,
         `Manos: ${this.manos}`,
+        `Calidad: ${NOMBRES[this.calidad.nivel]}`,
       ].join('\n');
     }
     if (!this.medicion) return;
@@ -76,6 +80,7 @@ export class Diagnostico {
         `Detección: ${r.deteccionMedia.toFixed(1)} ms de media, ${r.deteccionP95.toFixed(1)} ms en el 95 %`,
         `Peor pausa: ${r.peorPausa.toFixed(0)} ms`,
         `Imágenes con mano: ${(r.conMano * 100).toFixed(0)} %`,
+        `Calidad al terminar: ${NOMBRES[this.calidad.nivel]}`,
         `Procesador pedido: ${this.procesador}`,
         `Gráfica: ${nombreGrafica()}`,
         `Navegador: ${navigator.userAgent}`,
