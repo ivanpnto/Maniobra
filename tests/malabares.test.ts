@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { PuntoMano } from '../src/base/detector';
 import type { Mano } from '../src/base/manos';
 import { zonaVisible } from '../src/base/puntero';
-import { Juego, RADIO } from '../src/modos/malabares/juego';
+import { Juego, MAXIMO, POR_PELOTA, RADIO } from '../src/modos/malabares/juego';
 import { GRAVEDAD, lanzar, Rastro } from '../src/modos/malabares/lanzamiento';
 
 const ZONA = { izquierda: 0, derecha: 1, arriba: 0, abajo: 1 };
@@ -145,4 +145,77 @@ test('la zona visible quita lo que recorta la ventana', () => {
   const { izquierda, derecha, arriba, abajo } = zonaVisible(imagen, { ancho: 500, alto: 500 });
   expect([izquierda, derecha]).toEqual([expect.closeTo(0.21875), expect.closeTo(0.78125)]);
   expect([arriba, abajo]).toEqual([0, 1]);
+});
+
+/** Juega sola: cada mano libre coge la pelota más baja que ya cae y la lanza a la otra. */
+function malabarista(ms: number, dt = 16) {
+  const juego = new Juego();
+  const manos = [0.6, 1.2].map((x, i) => ({ id: i + 1, x, y: 0.7, sube: 0, cierra: false }));
+  let maximo = 0;
+  for (let t = 0; t < ms && juego.fase !== 'caida'; t += dt) {
+    const vistas = manos.map((h) => {
+      let acaba = false;
+      if (h.sube > 0) {
+        // Lleva la pelota hacia arriba, inclinada hacia la otra mano, y suelta al final.
+        h.y -= 0.02;
+        h.x += h.id === 1 ? 0.004 : -0.004;
+        h.sube -= dt;
+        h.cierra = h.sube > 0;
+      } else {
+        h.cierra = false;
+        const otra = manos.find((m) => m !== h)!;
+        const lado = (x: number) => (h.id === 1 ? x < 0.9 : x >= 0.9);
+        const objetivo = juego.pelotas
+          .filter((p) => (p.estado === 'aire' && p.vy > 0 && p.y > 0.5 && lado(p.x))
+            || (p.estado === 'espera' && (h.id === 1 || otra.sube > 0)))
+          .sort((a, b) => b.y - a.y)[0];
+        h.y = Math.min(0.75, h.y + 0.04);
+        if (objetivo) {
+          Object.assign(h, { x: objetivo.x, y: objetivo.y, sube: 176, cierra: true });
+          acaba = true;
+        }
+      }
+      return mano(h.x, h.y, h.cierra, acaba, h.id);
+    });
+    juego.actualizar(vistas, ZONA, ASPECTO, dt);
+    maximo = Math.max(maximo, juego.pelotas.length);
+  }
+  return { juego, maximo };
+}
+
+test('entra una pelota cada diez capturas, hasta tres, y se puede seguir jugando', () => {
+  const { juego, maximo } = malabarista(60000);
+  expect(maximo).toBe(MAXIMO);
+  expect(juego.capturas).toBeGreaterThan(POR_PELOTA * 2);
+});
+
+/** Ronda con una pelota y las capturas justas para que entre la segunda. */
+function conDos() {
+  const m = mesa();
+  m.coger();
+  m.juego.capturas = POR_PELOTA;
+  const { x, y } = m.pelota();
+  const sujetar = (...otras: Mano[]) => m.paso(mano(x, y, true), ...otras);
+  sujetar();
+  return { ...m, sujetar };
+}
+
+test('la pelota nueva espera un rato y luego cae', () => {
+  const { juego, sujetar } = conDos();
+  expect(juego.pelotas[1]!.estado).toBe('espera');
+  for (let t = 0; t < 3500; t += 16) sujetar();
+  expect(juego.pelotas[1]).toMatchObject({ estado: 'espera', prisa: expect.closeTo(0.88, 1) });
+  for (let t = 0; t < 3000 && juego.fase === 'jugando'; t += 16) sujetar();
+  expect(juego.fase).toBe('caida');
+  expect(juego.pelotas.every((p) => p.estado === 'aire')).toBe(true); // Caen todas.
+});
+
+test('coger la que entra no suma, y una mano no lleva dos', () => {
+  const { juego, sujetar, paso } = conDos();
+  const { x, y } = juego.pelotas[1]!;
+  paso(mano(x, y, true, true));
+  expect(juego.pelotas[1]!.estado).toBe('espera');
+  sujetar(mano(x, y, true, true, 2));
+  expect(juego.pelotas.map((p) => p.estado)).toEqual(['cogida', 'cogida']);
+  expect(juego.capturas).toBe(POR_PELOTA);
 });

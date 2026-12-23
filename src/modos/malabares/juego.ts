@@ -17,15 +17,24 @@ const RETRASO = 25;
 /** Un vuelo más corto que esto no cuenta: si no, bastaría con soltarla y volver a cogerla. */
 const VUELO_MINIMO = 350;
 const PAUSA_TRAS_CAER = 1100;
+/** Capturas seguidas para que entre otra pelota. */
+export const POR_PELOTA = 10;
+export const MAXIMO = 3;
+/** Lo que flota una pelota nueva antes de caer: sin plazo, bastaría con no cogerla nunca. */
+const PLAZO = 4000;
 const REBOTE = 0.7;
 
 export interface Pelota extends Vector {
   vx: number;
   vy: number;
   estado: 'espera' | 'cogida' | 'aire';
+  /** De 0 a 1: lo poco que le queda flotando a la que espera. */
+  prisa: number;
 }
 
 interface Interna extends Pelota {
+  /** Milisegundos que seguirá flotando. La primera espera lo que haga falta. */
+  plazo: number;
   mano?: number;
   /** Movimiento de la mano que la lleva: hace falta aunque la mano ya no se vea. */
   ultima?: Rastro;
@@ -66,17 +75,24 @@ export class Juego {
     this.seguir(manos, aspecto, dt);
     if (this.fase === 'caida') {
       this.pausa -= dt;
+      for (const p of this.lista) this.volar(p, zona, aspecto, dt);
       if (this.pausa > 0) return;
       this.fase = 'espera';
       this.lista = [];
     }
-    if (this.lista.length === 0) this.lista.push(this.nueva(zona, aspecto));
+    if (this.lista.length === 0) this.lista.push(nueva(zona, aspecto, 0.45, Infinity));
 
-    for (const pelota of this.lista) {
-      if (pelota.estado === 'cogida') this.llevar(pelota, manos, zona, dt);
-      else if (pelota.estado === 'aire') this.volar(pelota, zona, aspecto, dt);
-      if (pelota.estado !== 'cogida') this.intentarCoger(pelota);
-      if (pelota.y > zona.abajo + RADIO) return this.perder();
+    for (const p of this.lista) {
+      if (p.estado === 'cogida') this.llevar(p, manos, zona, dt);
+      else if (p.estado === 'aire') this.volar(p, zona, aspecto, dt);
+      else this.flotar(p, dt);
+    }
+    for (const id of this.manos.keys()) this.intentarCoger(id);
+    if (this.lista.some((p) => p.y > zona.abajo + RADIO)) return this.perder();
+
+    const tocan = Math.min(MAXIMO, 1 + Math.floor(this.capturas / POR_PELOTA));
+    if (this.fase === 'jugando' && this.lista.length < tocan) {
+      this.lista.push(nueva(zona, aspecto, 0.3, PLAZO));
     }
   }
 
@@ -104,16 +120,18 @@ export class Juego {
     }
   }
 
-  private nueva(zona: Zona, aspecto: number): Interna {
-    return {
-      x: ((zona.izquierda + zona.derecha) / 2) * aspecto,
-      y: zona.arriba + (zona.abajo - zona.arriba) * 0.45,
-      vx: 0,
-      vy: 0,
-      estado: 'espera',
-      vuelo: 0,
-      pasado: [],
-    };
+  private flotar(p: Interna, dt: number): void {
+    p.plazo -= dt;
+    p.prisa = Math.max(0, Math.min(1, 1 - p.plazo / PLAZO));
+    if (p.plazo <= 0) this.soltar(p);
+  }
+
+  private soltar(p: Interna): void {
+    p.estado = 'aire';
+    p.mano = undefined;
+    p.vuelo = 0;
+    p.prisa = 0;
+    p.pasado = [];
   }
 
   private llevar(p: Interna, manos: readonly Mano[], zona: Zona, dt: number): void {
@@ -130,10 +148,7 @@ export class Juego {
     const v = lanzar(p.ultima?.velocidad() ?? { x: 0, y: 0 }, p.y - zona.arriba - RADIO);
     p.vx = v.x;
     p.vy = v.y;
-    p.estado = 'aire';
-    p.mano = undefined;
-    p.vuelo = 0;
-    p.pasado = [];
+    this.soltar(p);
   }
 
   private volar(p: Interna, zona: Zona, aspecto: number, dt: number): void {
@@ -153,34 +168,57 @@ export class Juego {
     p.x = Math.max(izquierda, Math.min(derecha, p.x));
   }
 
-  private intentarCoger(p: Interna): void {
-    for (const [id, m] of this.manos) {
-      if (m.edad > ANTICIPO || this.lista.some((otra) => otra.mano === id)) continue;
-      const alcance = RADIO + m.tamano * IMAN;
-      if (![p, ...p.pasado].some((q) => Math.hypot(q.x - m.x, q.y - m.y) < alcance)) continue;
-      if (p.estado === 'espera') {
-        this.fase = 'jugando';
-        this.capturas = 0;
-        this.superado = false;
-      } else if (p.vuelo >= VUELO_MINIMO) {
-        this.capturas++;
-        if (this.capturas > this.record) {
-          this.record = this.capturas;
-          this.superado = true;
-        }
-      }
-      m.edad = Infinity;
-      p.estado = 'cogida';
-      p.mano = id;
-      p.vx = 0;
-      p.vy = 0;
-      return;
+  private intentarCoger(id: number): void {
+    const m = this.manos.get(id)!;
+    if (m.edad > ANTICIPO || this.lista.some((p) => p.mano === id)) return;
+    // Con varias al alcance, la más cercana: es a la que apuntaba el jugador.
+    let elegida: Interna | undefined;
+    let menor = RADIO + m.tamano * IMAN;
+    for (const p of this.lista) {
+      if (p.estado === 'cogida') continue;
+      const distancia = Math.min(
+        ...[p, ...p.pasado].map((q) => Math.hypot(q.x - m.x, q.y - m.y)),
+      );
+      if (distancia >= menor) continue;
+      menor = distancia;
+      elegida = p;
     }
+    if (!elegida) return;
+
+    if (this.fase === 'espera') {
+      this.fase = 'jugando';
+      this.capturas = 0;
+      this.superado = false;
+    } else if (elegida.estado === 'aire' && elegida.vuelo >= VUELO_MINIMO) {
+      this.capturas++;
+      if (this.capturas > this.record) {
+        this.record = this.capturas;
+        this.superado = true;
+      }
+    }
+    m.edad = Infinity;
+    Object.assign(elegida, { estado: 'cogida', mano: id, vx: 0, vy: 0, prisa: 0 });
   }
 
+  /** Se acaba la ronda: las demás pelotas caen también, y ya no se pueden coger. */
   private perder(): void {
     this.fase = 'caida';
     this.pausa = PAUSA_TRAS_CAER;
-    this.lista = [];
+    for (const p of this.lista) if (p.estado !== 'aire') this.soltar(p);
   }
+}
+
+/** `altura`, de 0 arriba a 1 abajo. */
+function nueva(zona: Zona, aspecto: number, altura: number, plazo: number): Interna {
+  return {
+    x: ((zona.izquierda + zona.derecha) / 2) * aspecto,
+    y: zona.arriba + (zona.abajo - zona.arriba) * altura,
+    vx: 0,
+    vy: 0,
+    estado: 'espera',
+    prisa: 0,
+    plazo,
+    vuelo: 0,
+    pasado: [],
+  };
 }

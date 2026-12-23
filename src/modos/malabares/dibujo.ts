@@ -4,7 +4,8 @@ import { CUADRADO, FONDO, PELOTA } from './shaders';
 
 /** Radios que ocupa el cuadrado de cada pelota, con su estela. */
 const BORDE = 5;
-const COLORES = [[0.93, 0.27, 0.2]] as const;
+/** Una por pelota: roja, amarilla y azul, que se distinguen también con daltonismo. */
+const COLORES = [[0.93, 0.27, 0.2], [1, 0.78, 0.16], [0.2, 0.55, 0.95]] as const;
 
 /** La cámara tal cual, con las pelotas encima. */
 export class Dibujo {
@@ -51,7 +52,9 @@ export class Dibujo {
       // La que espera flota y late, para invitar a cogerla.
       const espera = p.estado === 'espera';
       const y = p.y + (espera ? Math.sin(tiempo * 2.2) * 0.012 : 0);
-      gl.uniform2f(centro!, p.x / aspecto, y);
+      // Y tiembla cuando está a punto de caer.
+      const x = p.x + Math.sin(tiempo * 45) * 0.008 * Math.max(0, p.prisa * 2 - 1);
+      gl.uniform2f(centro!, x / aspecto, y);
       gl.uniform3fv(color!, COLORES[i % COLORES.length]!);
       gl.uniform2f(estela!, (p.vx * 0.1) / RADIO, (p.vy * 0.1) / RADIO);
       gl.uniform1f(opacidad!, espera ? 0.88 + 0.12 * Math.sin(tiempo * 4) : 1);

@@ -32,6 +32,7 @@ export function crear(): Modo {
     let texto = '';
     if (fase === 'espera') texto = 'Pellizca la pelota para cogerla';
     else if (fase === 'caida') texto = superado ? '¡Nuevo récord!' : 'Se ha caído';
+    else if (juego.pelotas.some((p) => p.estado === 'espera')) texto = '¡Otra pelota! Cógela antes de que caiga';
     else if (capturas === 0) texto = 'Lánzala hacia arriba abriendo los dedos y vuelve a cogerla';
     escribir(ayuda, texto);
     ayuda.hidden = texto === '';
