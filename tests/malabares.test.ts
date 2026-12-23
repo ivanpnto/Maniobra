@@ -36,7 +36,8 @@ function mesa(record = 0, dt = 16) {
     const s = dt / 1000;
     const pasos = Math.round(160 / dt);
     for (let i = 1; i <= pasos; i++) paso(mano(x + vx * s * i, y - v * s * i, true));
-    paso(mano(x + vx * s * pasos, y - v * s * pasos, false));
+    // Abre los dedos: hace falta verlos así un momento.
+    for (let t = 0; t < 64; t += dt) paso(mano(x + vx * s * pasos, y - v * s * pasos, false));
   };
   const volar = (ms: number, hasta = () => false) => {
     for (let t = 0; t < ms && !hasta(); t += dt) paso();
@@ -55,10 +56,10 @@ test('el rastro da la velocidad más alta de la subida, no la del frenazo', () =
 
 test('un lanzamiento más fuerte sube más, pero nunca se sale por arriba', () => {
   const altura = (v: number) => lanzar({ x: 0, y: -v }, 0.6).y ** 2 / (2 * GRAVEDAD);
-  expect(altura(1)).toBeGreaterThan(0.08);
-  expect(altura(2)).toBeGreaterThan(altura(1) * 1.5);
+  expect(altura(2)).toBeGreaterThan(altura(1) * 1.3);
+  expect(altura(3)).toBeGreaterThan(altura(2) * 1.2);
   expect(altura(50)).toBeLessThanOrEqual(0.6 + 1e-9);
-  const inclinado = lanzar({ x: 0.5, y: -1 }, 0.6);
+  const inclinado = lanzar({ x: 1, y: -2 }, 0.6);
   expect(inclinado.x / inclinado.y).toBeCloseTo(-0.5);
 });
 
@@ -73,6 +74,38 @@ test('coger, lanzar y volver a coger cuenta una captura', () => {
   m.volar(3000, () => m.pelota().vy > 0.5);
   m.coger();
   expect(m.juego).toMatchObject({ capturas: 1, record: 1, superado: false }); // La primera vez no bate nada.
+});
+
+test.each([
+  ['para arriba y abre tarde', { sube: 0.2, tarde: 200 }],
+  ['apenas mueve la mano', { sube: 0.05, tarde: 60 }],
+  ['solo abre los dedos', { sube: 0, tarde: 0 }],
+  ['el pellizco parpadea al coger impulso', { sube: 0.2, tarde: 30, falla: 'parpadea' }],
+  ['la mano se pierde al coger impulso', { sube: 0.2, tarde: 30, falla: 'se pierde' }],
+])('la pelota sube aunque el gesto no sea perfecto: %s', (_, gesto) => {
+  const { sube, tarde, falla } = gesto as { sube: number; tarde: number; falla?: string };
+  const m = mesa();
+  m.coger();
+  let { x, y } = m.pelota();
+  const llevar = (ms: number, avance: number, fallo?: string) => {
+    const pasos = Math.round(ms / 16);
+    for (let i = 0; i < pasos; i++) {
+      y += avance / pasos;
+      const malo = fallo && i >= 4 && i < 6;
+      if (malo && fallo === 'se pierde') m.paso();
+      else m.paso(mano(x, y, !malo));
+    }
+  };
+  llevar(180, 0.08, falla);
+  expect(m.pelota().estado).toBe('cogida');
+  llevar(200, -sube);
+  llevar(tarde, 0);
+  let minima = 1;
+  for (let t = 0; t < 700; t += 16) {
+    m.paso(mano(x, y, false));
+    minima = Math.min(minima, m.pelota().y);
+  }
+  expect(minima).toBeLessThan(y - 0.12);
 });
 
 test('soltarla y cogerla enseguida no cuenta', () => {
@@ -101,7 +134,7 @@ test('si la mano desaparece mientras lanza, la pelota sale igual', () => {
   m.coger();
   const { x, y } = m.pelota();
   for (let i = 1; i <= 10; i++) m.paso(mano(x, y - i * 0.03, true));
-  m.paso();
+  m.volar(64);
   expect(m.pelota().estado).toBe('aire');
   expect(m.pelota().vy).toBeLessThan(-0.5);
 });

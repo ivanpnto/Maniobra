@@ -14,6 +14,13 @@ const ANTICIPO = 130;
 const RETRASO_CAMARA = 80;
 /** Milisegundos que tarda la pelota cogida en alcanzar los dedos. */
 const RETRASO = 25;
+/**
+ * Milisegundos con los dedos abiertos antes de soltarla, si la mano no está subiendo. Al mover la mano deprisa sale borrosa y el
+ * pellizco parpadea: sin esto, la pelota se escapaba al coger impulso.
+ */
+const CONFIRMAR = 45;
+/** Y sin ver la mano. */
+const CONFIRMAR_PERDIDA = 200;
 /** Un vuelo más corto que esto no cuenta: si no, bastaría con soltarla y volver a cogerla. */
 const VUELO_MINIMO = 350;
 const PAUSA_TRAS_CAER = 1100;
@@ -41,7 +48,9 @@ interface Interna extends Pelota {
   plazo: number;
   mano?: number;
   /** Movimiento de la mano que la lleva: hace falta aunque la mano ya no se vea. */
-  ultima?: Rastro;
+  ultima: Rastro;
+  /** Milisegundos que la mano lleva abierta o sin verse. */
+  abierta: number;
   vuelo: number;
   caida: boolean;
   pasado: (Vector & { t: number })[];
@@ -162,15 +171,17 @@ export class Juego {
   private llevar(p: Interna, manos: readonly Mano[], zona: Zona, dt: number): void {
     const mano = manos.find((m) => m.id === p.mano);
     const m = this.manos.get(p.mano!);
-    if (mano?.pellizco && m) {
+    p.abierta = mano?.pellizco ? 0 : p.abierta + dt;
+    const espera = p.ultima.subiendo ? 0 : mano ? CONFIRMAR : CONFIRMAR_PERDIDA;
+    if (p.abierta === 0 || p.abierta < espera) {
+      if (!m) return;
       const avance = 1 - Math.exp(-dt / RETRASO);
       p.x += (m.x - p.x) * avance;
       p.y += (m.y - p.y) * avance;
-      p.ultima = m.rastro;
       return;
     }
     // Soltar y desaparecer cuentan igual: una mano muy rápida sale borrosa y el detector la pierde.
-    const v = lanzar(p.ultima?.velocidad() ?? { x: 0, y: 0 }, p.y - zona.arriba - RADIO);
+    const v = lanzar(p.ultima.velocidad(), p.y - zona.arriba - RADIO);
     p.vx = v.x;
     p.vy = v.y;
     this.soltar(p);
@@ -227,7 +238,7 @@ export class Juego {
       }
     }
     m.edad = Infinity;
-    Object.assign(elegida, { estado: 'cogida', mano: id, vx: 0, vy: 0, prisa: 0, golpe: 1 });
+    Object.assign(elegida, { estado: 'cogida', mano: id, vx: 0, vy: 0, prisa: 0, golpe: 1, abierta: 0, ultima: m.rastro });
     const pelota = this.lista.indexOf(elegida);
     this.sucesos.push({ tipo: 'coger', pelota, cuenta, x: m.x, y: m.y });
   }
@@ -265,6 +276,8 @@ function nueva(zona: Zona, aspecto: number, altura: number, plazo: number): Inte
     golpe: 0,
     plazo,
     vuelo: 0,
+    abierta: 0,
+    ultima: new Rastro(),
     caida: false,
     pasado: [],
   };
