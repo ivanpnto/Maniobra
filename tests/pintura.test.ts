@@ -1,0 +1,89 @@
+import { expect, test } from 'vitest';
+import type { Mano } from '../src/base/manos';
+import { Pinceles, type Trazo } from '../src/modos/pintura/pinceles';
+
+const INDICE = 8;
+
+/** Mano abierta con la muñeca abajo; `doblados` recoge esos dedos, de 0 (pulgar) a 4. */
+function mano(x: number, y: number, doblados: number[] = [], id = 1, lado = 'derecha'): Mano {
+  const puntos = Array.from({ length: 21 }, () => ({ x, y: y + 0.17, z: 0 }));
+  for (let dedo = 1; dedo < 5; dedo++) {
+    const alturas = doblados.includes(dedo) ? [0, -0.06, 0.02, 0.05] : [0, -0.08, -0.12, -0.16];
+    alturas.forEach((dy, j) => {
+      puntos[1 + dedo * 4 + j] = { x: x + 0.1 - dedo * 0.04, y: y + dy, z: 0 };
+    });
+  }
+  puntos[4] = doblados.includes(0) ? { x: x + 0.05, y: y + 0.03, z: 0 } : { x: x + 0.2, y, z: 0 };
+  return { id, lado, puntos } as unknown as Mano;
+}
+
+function recorrer(dt: number, ms: number, donde: (t: number) => Mano[]): Trazo[] {
+  const p = new Pinceles();
+  const trazos: Trazo[] = [];
+  for (let t = 0; t < ms; t += dt) trazos.push(...p.actualizar(donde(t), 1, dt).flat());
+  return trazos;
+}
+
+test('los tramos de un dedo van seguidos, sin huecos', () => {
+  const trazos = recorrer(16, 1000, (t) => [mano(0.3 + t / 4000, 0.5)]).filter((t) => t.color === 1);
+  expect(trazos.length).toBeGreaterThan(50);
+  trazos.slice(1).forEach((t, i) => {
+    expect(t.x0).toBe(trazos[i]!.x);
+    expect(t.y0).toBe(trazos[i]!.y);
+  });
+  expect(trazos.at(-1)!.vx).toBeCloseTo(0.25, 1);
+});
+
+test('un dedo doblado empuja, pero no pinta', () => {
+  const trazos = recorrer(16, 500, (t) => [mano(0.3 + t / 4000, 0.5, [0, 2, 3, 4])]);
+  expect(new Set(trazos.map((t) => t.color)).size).toBe(5);
+  expect(new Set(trazos.filter((t) => t.pinta).map((t) => t.color))).toEqual(new Set([1]));
+});
+
+test('el temblor de un dedo a medio doblar no corta el trazo', () => {
+  const p = new Pinceles();
+  let cambios = 0;
+  let antes = true;
+  for (let i = 0; i < 100; i++) {
+    const m = mano(0.5, 0.5);
+    // De la muñeca a la articulación hay 0,25: la punta oscila entre 0,9 y 0,96 veces esa distancia.
+    m.puntos[INDICE]!.y = 0.67 - 0.25 * (i % 2 ? 0.9 : 0.96);
+    p.actualizar([m], 1, 17);
+    const { pinta } = p.yemas[1]!;
+    if (i > 0 && pinta !== antes) cambios++;
+    antes = pinta;
+  }
+  expect(cambios).toBe(0);
+});
+
+test('un salto del detector o una mano que vuelve con otro número no dejan una raya', () => {
+  const largo = (t: Trazo) => Math.hypot(t.x - t.x0, t.y - t.y0);
+  const salto = recorrer(16, 1000, (t) => [mano(t < 500 ? 0.2 : 0.7, 0.5)]);
+  expect(Math.max(0, ...salto.map(largo))).toBe(0);
+  const vuelve = recorrer(16, 1000, (t) =>
+    t < 400 ? [mano(0.2, 0.5)] : t < 600 ? [] : [mano(0.4, 0.5, [], 2)],
+  );
+  expect(vuelve).toHaveLength(0);
+});
+
+test('pinta lo mismo a 30, 60 y 144 imágenes por segundo', () => {
+  const finales = [33.3, 16.7, 6.94].map((dt) => {
+    const trazos = recorrer(dt, 1000, (t) => [mano(0.3 + t / 4000, 0.5)]);
+    return trazos.filter((t) => t.color === 1).at(-1)!.x;
+  });
+  expect(Math.max(...finales) - Math.min(...finales)).toBeLessThan(0.012);
+});
+
+test('tras una pausa larga no se acumulan pasos', () => {
+  const p = new Pinceles();
+  expect(p.actualizar([], 1, 2000).length).toBeLessThanOrEqual(4);
+  expect(p.actualizar([], 1, 17).length).toBeLessThanOrEqual(2);
+});
+
+test('las dos manos no repiten color en el mismo dedo', () => {
+  const p = new Pinceles();
+  p.actualizar([mano(0.3, 0.5), mano(0.7, 0.5, [], 2, 'izquierda')], 1, 17);
+  const colores = p.yemas.map((y) => y.color);
+  expect(p.yemas).toHaveLength(10);
+  for (let i = 0; i < 5; i++) expect(colores[i]).not.toBe(colores[i + 5]);
+});

@@ -1,0 +1,135 @@
+/**
+ * La simulación guarda la imagen como la cámara: `uv` va de 0 a 1, con la y hacia abajo y sin
+ * espejo. Las velocidades van en altos de imagen por segundo.
+ */
+export const VERTICES = `#version 300 es
+out vec2 uv;
+void main() {
+  uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const CABECERA = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 color;
+uniform float aspecto;
+uniform vec2 celda;
+`;
+
+/** Cada punto busca de dónde venía lo que ahora tiene encima. Así es estable a cualquier paso. */
+export const ARRASTRAR = `${CABECERA}
+uniform sampler2D campo, velocidad;
+uniform float dt, queda;
+void main() {
+  vec2 v = texture(velocidad, uv).xy;
+  color = texture(campo, uv - dt * v / vec2(aspecto, 1.0)) * queda;
+}`;
+
+/** Una pincelada: el tramo entre dos posiciones de la yema. Sin él, un gesto rápido haría puntos. */
+export const TRAZO = `${CABECERA}
+uniform sampler2D campo;
+uniform vec4 tramo, valor;
+uniform float radio, fuerza;
+void main() {
+  vec2 p = uv * vec2(aspecto, 1.0) - tramo.xy;
+  vec2 d = tramo.zw - tramo.xy;
+  float cerca = length(p - d * clamp(dot(p, d) / max(dot(d, d), 1e-8), 0.0, 1.0)) / radio;
+  color = mix(texture(campo, uv), valor, exp(-cerca * cerca) * fuerza);
+}`;
+
+export const ROTACION = `${CABECERA}
+uniform sampler2D velocidad;
+void main() {
+  float izq = texture(velocidad, uv - vec2(celda.x, 0.0)).y;
+  float der = texture(velocidad, uv + vec2(celda.x, 0.0)).y;
+  float arr = texture(velocidad, uv - vec2(0.0, celda.y)).x;
+  float aba = texture(velocidad, uv + vec2(0.0, celda.y)).x;
+  color = vec4((der - izq - aba + arr) * 0.5, 0.0, 0.0, 1.0);
+}`;
+
+/** La malla borra los remolinos pequeños. Aquí se les devuelve parte de su fuerza. */
+export const REMOLINOS = `${CABECERA}
+uniform sampler2D velocidad, rotacion;
+uniform float dt, fuerza;
+void main() {
+  float izq = abs(texture(rotacion, uv - vec2(celda.x, 0.0)).x);
+  float der = abs(texture(rotacion, uv + vec2(celda.x, 0.0)).x);
+  float arr = abs(texture(rotacion, uv - vec2(0.0, celda.y)).x);
+  float aba = abs(texture(rotacion, uv + vec2(0.0, celda.y)).x);
+  vec2 f = vec2(aba - arr, izq - der);
+  f *= texture(rotacion, uv).x * fuerza * dt / (length(f) + 1e-4);
+  color = vec4(texture(velocidad, uv).xy + f, 0.0, 1.0);
+}`;
+
+/** Cuánto entra o sale de cada celda. En los bordes rebota: la pintura no se escapa. */
+export const DIVERGENCIA = `${CABECERA}
+uniform sampler2D velocidad;
+void main() {
+  vec2 v = texture(velocidad, uv).xy;
+  float izq = uv.x < celda.x ? -v.x : texture(velocidad, uv - vec2(celda.x, 0.0)).x;
+  float der = uv.x > 1.0 - celda.x ? -v.x : texture(velocidad, uv + vec2(celda.x, 0.0)).x;
+  float arr = uv.y < celda.y ? -v.y : texture(velocidad, uv - vec2(0.0, celda.y)).y;
+  float aba = uv.y > 1.0 - celda.y ? -v.y : texture(velocidad, uv + vec2(0.0, celda.y)).y;
+  color = vec4((der - izq + aba - arr) * 0.5, 0.0, 0.0, 1.0);
+}`;
+
+/** Un repaso del cálculo de la presión. Cada uno la acerca un poco a la correcta. */
+export const PRESION = `${CABECERA}
+uniform sampler2D presion, divergencia;
+void main() {
+  float suma = texture(presion, uv - vec2(celda.x, 0.0)).x
+    + texture(presion, uv + vec2(celda.x, 0.0)).x
+    + texture(presion, uv - vec2(0.0, celda.y)).x
+    + texture(presion, uv + vec2(0.0, celda.y)).x;
+  color = vec4((suma - texture(divergencia, uv).x) * 0.25, 0.0, 0.0, 1.0);
+}`;
+
+/** Resta la presión: el fluido ya no se comprime, y al empujarlo se aparta y hace remolinos. */
+export const CORREGIR = `${CABECERA}
+uniform sampler2D velocidad, presion;
+void main() {
+  vec2 cuesta = vec2(
+    texture(presion, uv + vec2(celda.x, 0.0)).x - texture(presion, uv - vec2(celda.x, 0.0)).x,
+    texture(presion, uv + vec2(0.0, celda.y)).x - texture(presion, uv - vec2(0.0, celda.y)).x);
+  color = vec4(texture(velocidad, uv).xy - 0.5 * cuesta, 0.0, 1.0);
+}`;
+
+/** La cantidad de pintura hace de altura: de ella salen el relieve, el brillo y la sombra. */
+export const ACABADO = `${CABECERA}
+uniform sampler2D video, pintura;
+uniform vec3 yemas[10];
+uniform vec3 tonos[10];
+float altura(vec2 p) {
+  vec4 t = texture(pintura, p);
+  return smoothstep(0.12, 0.75, t.a) + 0.22 * t.a
+    + 0.1 * dot(t.rgb / max(t.a, 0.05), vec3(0.5, 0.3, 0.2));
+}
+void main() {
+  vec4 t = texture(pintura, uv);
+  vec3 fondo = texture(video, uv).rgb * 0.72;
+  vec2 e = 0.0022 / vec2(aspecto, 1.0);
+  // La pantalla refleja la imagen: la luz se calcula ya en espejo para que venga de la izquierda.
+  vec3 n = normalize(vec3(
+    altura(uv + vec2(e.x, 0.0)) - altura(uv - vec2(e.x, 0.0)),
+    altura(uv + vec2(0.0, e.y)) - altura(uv - vec2(0.0, e.y)),
+    0.17));
+  vec3 luz = normalize(vec3(-0.5, 0.7, 0.75));
+  vec3 relleno = normalize(vec3(0.7, 0.3, 0.5));
+  float sombra = smoothstep(0.12, 0.45, texture(pintura, uv + vec2(0.006, -0.012)).a);
+  vec3 c = t.rgb / max(t.a, 0.02);
+  c = c * (0.38 + 0.72 * max(dot(n, luz), 0.0))
+    + 0.85 * pow(max(reflect(-luz, n).z, 0.0), 38.0)
+    + 0.12 * pow(max(reflect(-relleno, n).z, 0.0), 14.0);
+  c = mix(fondo * (1.0 - 0.5 * sombra), c, smoothstep(0.16, 0.24, t.a));
+  // La pintura tapa las manos: un punto por yema dice dónde está y si suelta color.
+  for (int i = 0; i < 10; i++) {
+    if (yemas[i].z <= 0.0) continue;
+    float d = length((uv - yemas[i].xy) * vec2(aspecto, 1.0));
+    float r = yemas[i].z;
+    c = mix(c, vec3(1.0), smoothstep(r + 0.0015, r, d));
+    c = mix(c, tonos[i], smoothstep(r - 0.003, r - 0.0045, d));
+  }
+  color = vec4(c, 1.0);
+}`;
